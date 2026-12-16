@@ -1,0 +1,665 @@
+/* ==========================================================================
+   CUADRO DE MANDO · Agenda de red
+   Genera un histórico simulado de solicitudes con los mismos proyectos,
+   accesos, zonas, clusters y feriados de la maqueta (js/data.js) y calcula
+   cada indicador a partir de él, así que los filtros recalculan todo.
+
+   Definiciones usadas (para revisarlas con negocio):
+   · Compromiso de volumen: agendas ejecutadas (incluidas adiciones) sobre el
+     volumen comprometido por proyecto y día hábil.
+   · Agenda específica: agendas ejecutadas el mismo día agendado, sobre las
+     agendas con fecha en el período (sin canceladas).
+   · SLA 2 / 4 días hábiles: agendas C1 / C2 ejecutadas a más tardar en su
+     fecha compromiso (fecha agendada + 2 o 4 días hábiles).
+   · Vencidas: sin ejecutar y con fecha compromiso ya pasada (al día de hoy).
+   · Próximas a vencer: sin ejecutar y con compromiso hoy o el siguiente día hábil.
+   · Cumplimiento de lo agendado: ejecutadas sobre agendas con fecha ya cumplida.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const D = window.DATOS;
+  const $ = (s, c) => (c || document).querySelector(s);
+  const $$ = (s, c) => Array.from((c || document).querySelectorAll(s));
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const icon = n => `<svg class="ic" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  /* ------------------------------------------------------------------------
+     1. Calendario hábil (sin fines de semana ni feriados)
+     ------------------------------------------------------------------------ */
+  const HOY = D.hoyISO;
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const aFecha = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const esHabil = d => d.getDay() !== 0 && d.getDay() !== 6 && !D.FERIADOS.includes(iso(d));
+
+  const HAB = [];          // días hábiles en orden
+  const ORD = {};          // fecha → n.º de día hábil (los no hábiles toman el siguiente)
+  (function () {
+    const d = aFecha(HOY); d.setDate(d.getDate() - 300);
+    const fin = aFecha(HOY); fin.setDate(fin.getDate() + 60);
+    const pend = [];
+    for (; d <= fin; d.setDate(d.getDate() + 1)) {
+      const s = iso(d);
+      if (esHabil(d)) { HAB.push(s); pend.forEach(p => { ORD[p] = HAB.length - 1; }); pend.length = 0; ORD[s] = HAB.length - 1; }
+      else pend.push(s);
+    }
+  })();
+  const H = ORD[HOY];                       // hoy, como n.º de día hábil
+  const hoyHabil = HAB[H] === HOY;
+  const ordDe = s => ORD[s];
+  const restarDias = (s, n) => { const d = aFecha(s); d.setDate(d.getDate() - n); return iso(d); };
+
+  const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const MES_CORTO = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+  const fmtF = s => s.slice(8, 10) + '-' + s.slice(5, 7) + '-' + s.slice(0, 4);
+  const fmtFc = s => s.slice(8, 10) + '-' + s.slice(5, 7);
+  const fmtN = n => Math.round(n).toLocaleString('es-CL');
+  const fmtP = (x, d = 1) => (x == null || isNaN(x)) ? '—' : x.toLocaleString('es-CL', { minimumFractionDigits: d, maximumFractionDigits: d }) + '%';
+  const fmtD = x => (x == null || isNaN(x)) ? '—' : x.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const plural = (n, a, b) => n === 1 ? a : b;
+  const pct = (a, b) => b ? a / b * 100 : null;
+  const prom = arr => arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null;
+
+  /* ------------------------------------------------------------------------
+     2. Histórico simulado (semilla fija: siempre los mismos números)
+     ------------------------------------------------------------------------ */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  let rnd = mulberry32(20261215);
+  const pick = arr => arr[Math.floor(rnd() * arr.length)];
+  const wpick = pares => { let r = rnd(), acc = 0; for (const [v, w] of pares) { acc += w; if (r < acc) return v; } return pares[pares.length - 1][0]; };
+
+  const PROY = Object.fromEntries(D.PROYECTOS.map(p => [p.id, p]));
+  const ACC = D.ACCESOS;
+  const DIAS_SLA = { C1: 2, C2: 4 };
+  // Proyectos y zonas con más atraso (distancia, permisos): dan variación realista
+  const ATRASO_PROY = { P3: 0.16, P8: 0.2, P5: 0.08, P9: 0.06 };
+  const ATRASO_ZONA = { 'ZONA 5': 0.08, 'ZONA 8': 0.1, 'ZONA 12': 0.12 };
+  const CAUSAS = [
+    ['Cliente no disponible en sitio', 0.24],
+    ['Sin permiso de acceso al recinto', 0.17],
+    ['Cuadrilla sin disponibilidad', 0.15],
+    ['Falta de materiales o equipos', 0.12],
+    ['Factibilidad técnica negativa', 0.1],
+    ['Dirección o contacto erróneo', 0.09],
+    ['Reagendado a solicitud del cliente', 0.08],
+    ['Condiciones climáticas', 0.05]
+  ];
+  const ERRORES_CARGA = [
+    'Zona: utilizar ZONA 1, ZONA 2, etc.',
+    'Teléfono: obligatorio. Usa 9 dígitos o +56 y 9 dígitos.',
+    'Código de acceso no existe en Tigo.',
+    'Correo de contacto con formato inválido.',
+    'Fecha agendada cae en feriado.',
+    'El acceso ya tiene una agenda vigente.'
+  ];
+  const tipoLabel = { HAB: 'Habilitación', UPGRADE: 'Upgrade', TRASLADO: 'Traslado', BAJA: 'Baja' };
+
+  // Parámetros del histórico. Con estos valores por defecto se obtienen los datos de siempre;
+  // el simulador de estados (js/simulador.js) los cambia para ver el tablero en otros escenarios.
+  const BASE = {
+    vol: 1,            // multiplicador de solicitudes por día
+    mAtraso: 1,        // multiplicador del atraso propio de proyectos y zonas
+    atraso: 0,         // atraso extra parejo
+    deriva: 0,         // atraso extra que crece hacia hoy (empeora la tendencia)
+    cancel: .028, susp: .038, reag: .059,   // probabilidad de cada desenlace
+    syncErr: .032, syncErrHoy: .08, syncPend: .45, // sincronización con Tigo
+    vacio: false       // sin solicitudes en todo el histórico
+  };
+  const AG = [];
+  let nId = 1200;
+  const INI = H - 175; // ~8 meses hábiles de historia
+  function generar(P) {
+  AG.length = 0; nId = 1200; rnd = mulberry32(20261215);
+  if (P.vacio) return;
+  const cCancel = P.cancel, cSusp = cCancel + P.susp, cReag = cSusp + P.reag;
+  for (let i = INI; i <= H; i++) {
+    const tend = (i - INI) / (H - INI);
+    const n = Math.round((9 + tend * 4 + rnd() * 5) * P.vol);
+    for (let k = 0; k < n; k++) {
+      const ac = pick(ACC), pr = PROY[ac.proyectoId];
+      const a = {
+        id: ++nId, proyectoId: pr.id, region: ac.region, zona: ac.zona, tipo: pr.tipo,
+        cluster: rnd() < 0.6 ? 'C1' : 'C2',
+        sol: i, ag: null, fecha: null, comp: null, ejec: null,
+        estado: 'por agendar', reag: false, adicional: false, causa: null,
+        sync: null, syncMin: Math.floor(rnd() * 600), error: null
+      };
+      AG.push(a);
+      const tAg = wpick([[0, .2], [1, .38], [2, .24], [3, .12], [4, .06]]);
+      a.ag = i + tAg;
+      if (a.ag > H || (a.ag === H && rnd() < .35)) { a.ag = null; continue; } // aún sin agendar
+      a.fecha = a.ag + wpick([[1, .2], [2, .3], [3, .25], [4, .15], [5, .1]]);
+      a.comp = a.fecha + DIAS_SLA[a.cluster];
+      a.adicional = rnd() < .07;
+
+      // Sincronización con Tigo
+      if (a.ag === H) a.sync = rnd() < P.syncPend ? 'pendiente' : rnd() < P.syncErrHoy ? 'error' : 'ok';
+      else a.sync = rnd() < P.syncErr ? 'error' : 'ok';
+      if (a.sync === 'error') a.error = pick(ERRORES_CARGA);
+
+      const r = rnd();
+      if (r < cCancel) { a.estado = 'cancelada'; a.causa = wpick(CAUSAS); continue; }
+      if (r < cSusp && a.fecha <= H) { a.estado = 'suspendida'; a.causa = wpick(CAUSAS); continue; }
+      let ej = a.fecha;
+      if (r < cReag) { // pospuesta y reagendada
+        a.reag = true; a.causa = wpick(CAUSAS);
+        ej = a.fecha + 2 + Math.floor(rnd() * 5);
+      } else {
+        const q = Math.min(.85, Math.max(0, ((ATRASO_PROY[pr.id] || 0) + (ATRASO_ZONA[a.zona] || 0)) * .7 * P.mAtraso + P.atraso + tend * P.deriva));
+        ej = a.fecha + wpick([[0, .9 - q], [1, .06 + q * .4], [2, .025 + q * .3], [3, .01 + q * .2], [5, .005 + q * .1]]);
+      }
+      const postergada = a.id % 2 ? 'pospuesta' : 'reagendada'; // reagendada: ya tiene nueva fecha; pospuesta: aún sin fecha
+      if (a.fecha > H) { a.estado = a.reag ? postergada : 'confirmada'; continue; }
+      if (ej < H) { a.estado = 'ejecutada'; a.ejec = ej; }
+      else if (a.fecha === H && !a.reag) a.estado = 'en ejecucion';
+      else a.estado = a.reag ? postergada : 'confirmada';
+      if (a.estado === 'ejecutada' && a.ejec > a.comp && !a.causa) a.causa = wpick(CAUSAS);
+      if (a.estado === 'confirmada' && a.comp < H && !a.causa) a.causa = wpick(CAUSAS);
+    }
+  }
+  }
+  generar(BASE);
+
+  // Volumen comprometido por proyecto y día hábil (proporcional a sus accesos)
+  const VOL_DIA = 13.4;
+  const accPorProy = {};
+  ACC.forEach(ac => { accPorProy[ac.proyectoId] = (accPorProy[ac.proyectoId] || 0) + 1; });
+
+  /* ------------------------------------------------------------------------
+     3. Estado de la pantalla y filtros
+     ------------------------------------------------------------------------ */
+  const st = { periodo: 30, proyecto: '', region: '', zona: '', tipo: '', gran: 'semana', granPlan: 'semana', dim: 'proyecto' };
+
+  const pasaDim = a => (!st.proyecto || a.proyectoId === st.proyecto) && (!st.region || a.region === st.region)
+    && (!st.zona || a.zona === st.zona) && (!st.tipo || a.tipo === st.tipo);
+  const accPasa = ac => (!st.proyecto || ac.proyectoId === st.proyecto) && (!st.region || ac.region === st.region)
+    && (!st.zona || ac.zona === st.zona) && (!st.tipo || PROY[ac.proyectoId].tipo === st.tipo);
+
+  // Rango en días hábiles de los últimos N días corridos, hasta hoy
+  const rango = dias => [ordDe(restarDias(HOY, dias - 1)), H];
+  const en = (x, r) => x != null && x >= r[0] && x <= r[1];
+
+  /* ------------------------------------------------------------------------
+     4. Indicadores
+     ------------------------------------------------------------------------ */
+  function compromiso(lista, r) {
+    const enFecha = lista.filter(a => en(a.fecha, r) && a.fecha < H && a.estado !== 'cancelada');
+    const ejecutadas = lista.filter(a => a.estado === 'ejecutada' && en(a.ejec, r));
+    const dias = Math.max(0, Math.min(r[1], H - 1) - r[0] + 1);
+    let compVol = 0;
+    D.PROYECTOS.forEach(p => {
+      const accs = ACC.filter(ac => ac.proyectoId === p.id);
+      compVol += VOL_DIA * (accPorProy[p.id] / ACC.length) * (accs.filter(accPasa).length / accs.length) * dias;
+    });
+    const sla = cl => {
+      const base = lista.filter(a => a.cluster === cl && en(a.comp, r) && a.comp < H && a.estado !== 'cancelada');
+      return pct(base.filter(a => a.estado === 'ejecutada' && a.ejec <= a.comp).length, base.length);
+    };
+    const conComp = conCompromisoEn(lista, r);
+    return {
+      aTiempo: pct(conComp.filter(ejecutadaATiempo).length, conComp.length),
+      volumen: pct(ejecutadas.length, compVol),
+      especifica: pct(enFecha.filter(a => a.estado === 'ejecutada' && a.ejec === a.fecha).length, enFecha.length),
+      sla2: sla('C1'), sla4: sla('C2'),
+      adiciones: ejecutadas.filter(a => a.adicional).length,
+      agendado: pct(enFecha.filter(a => a.estado === 'ejecutada').length, enFecha.length)
+    };
+  }
+  const abiertas = a => ['confirmada', 'en ejecucion', 'reagendada', 'pospuesta'].includes(a.estado);
+
+  function calcular() {
+    const lista = AG.filter(pasaDim);
+    const r = rango(st.periodo);
+    const solicitudes = lista.filter(a => en(a.sol, r));
+    const cuenta = e => solicitudes.filter(a => a.estado === e).length;
+    const cargadas = lista.filter(a => en(a.ag, r));
+    return {
+      lista, r, solicitudes,
+      actual: compromiso(lista, r),
+      vencidas: lista.filter(a => abiertas(a) && a.comp < H).length,
+      proximas: lista.filter(a => abiertas(a) && (a.comp === H || a.comp === H + 1)).length,
+      gestion: {
+        total: solicitudes.length, porAgendar: cuenta('por agendar'), confirmadas: cuenta('confirmada') + cuenta('en ejecucion'),
+        ejecutadas: cuenta('ejecutada'), reagendadas: cuenta('reagendada'), pospuestas: cuenta('pospuesta'),
+        suspendidas: cuenta('suspendida'), canceladas: cuenta('cancelada')
+      },
+      tiempos: tiempos(lista, r),
+      sync: {
+        ok: cargadas.filter(a => a.sync === 'ok').length,
+        err: cargadas.filter(a => a.sync === 'error').length,
+        pend: lista.filter(a => a.sync === 'pendiente').length
+      }
+    };
+  }
+  function tiempos(lista, r) {
+    const ej = lista.filter(a => a.estado === 'ejecutada' && en(a.ejec, r));
+    return {
+      solAg: prom(lista.filter(a => en(a.ag, r)).map(a => a.ag - a.sol)),
+      agEj: prom(ej.map(a => a.ejec - a.ag)),
+      atraso: prom(ej.filter(a => a.ejec > a.comp).map(a => a.ejec - a.comp))
+    };
+  }
+
+  /* ------------------------------------------------------------------------
+     5. Bloques de indicadores
+     ------------------------------------------------------------------------ */
+  // Los 7 estados en que está hoy cada solicitud (suman el total)
+  const ETAPAS = [
+    ['porAgendar', 'Por agendar', '--st-por-agendar'],
+    ['confirmadas', 'Confirmadas', '--st-confirmada'],
+    ['ejecutadas', 'Ejecutadas', '--st-ejecutada'],
+    ['reagendadas', 'Reagendadas', '--st-reagendada'],
+    ['pospuestas', 'Pospuestas', '--st-pospuesta'],
+    ['suspendidas', 'Suspendidas', '--st-suspendida'],
+    ['canceladas', 'Canceladas', '--st-cancelada']
+  ];
+
+  // 1. Control de automatización con Tigo
+  function renderAuto(c) {
+    const s = c.sync;
+    const celda = (l, v, cls) => `<div class="cm-auto__celda${cls ? ' cm-auto__celda--' + cls : ''}"><dt>${l}</dt><dd>${v}</dd></div>`;
+    $('#auto').innerHTML = `
+      <dl class="cm-auto__datos">
+        ${celda('Éxito de la automatización', fmtP(pct(s.ok, s.ok + s.err)))}
+        ${celda('Sincronizadas', fmtN(s.ok), 'ok')}
+        ${celda('Pendientes de sincronización', fmtN(s.pend), s.pend ? 'warn' : '')}
+        ${celda('Con errores de carga', fmtN(s.err), s.err ? 'err' : '')}
+        ${celda('Última actualización', `${HOY.slice(8, 10)}/${HOY.slice(5, 7)}/${HOY.slice(0, 4)} <span>${ULTIMA}</span>`, 'fecha')}
+      </dl>`;
+  }
+
+  // 2. Gestión de agendas: total y distribución por estado
+  function renderGestion(c) {
+    const g = c.gestion, tot = g.total || 1;
+    $('#gestion').innerHTML = `
+      <div class="cm-gestion__total">
+        <h3 class="cm-gestion__label">Solicitudes de agenda</h3>
+        <p class="cm-gestion__value">${fmtN(g.total)}</p>
+        <p class="cm-gestion__pct"><b>${fmtP(c.actual.agendado)}</b> Cumplimiento<span class="sr-only"> de lo agendado</span></p>
+      </div>
+      <div class="cm-gestion__dist">
+        <div class="cm-barra" id="ch-estados" role="img" aria-label="Distribución por estado"></div>
+        <dl class="cm-estados">
+          ${ETAPAS.map(([k, l, v]) => `<div class="cm-estado"><dt><span class="cm-punto" style="background:var(${v})"></span>${l}</dt><dd>${fmtN(g[k])}<small>${fmtP(g[k] / tot * 100, 0)}</small></dd></div>`).join('')}
+        </dl>
+      </div>`;
+    if (!hayHC) return;
+    grafico('ch-estados', {
+      chart: { type: 'bar', height: 20, margin: [0, 0, 0, 0], spacing: [0, 0, 0, 0] },
+      legend: { enabled: false },
+      xAxis: { visible: false, categories: ['Solicitudes'] },
+      yAxis: { visible: false, min: 0, max: 100, reversedStacks: false },
+      tooltip: { outside: true, formatter: function () { return tt(this.series.name, fila(this.color, 'Solicitudes', `${fmtN(this.point.n)} · ${fmtP(this.y, 0)}`)); } },
+      plotOptions: { bar: { stacking: 'percent', borderWidth: 2, borderColor: '#ffffff', borderRadius: 0, pointPadding: 0, groupPadding: 0, pointWidth: 20, dataLabels: { enabled: false } } },
+      series: ETAPAS.map(([k, l, v]) => ({ name: l, color: css(v), data: [{ y: g[k] / tot * 100, n: g[k] }] }))
+    });
+  }
+
+  // 2. Tiempo de gestión: el recorrido de una agenda, de la solicitud a la ejecución
+  function renderTiempos(c) {
+    const t = c.tiempos;
+    const hito = (l, color) => `<li class="cm-flujo__hito"><span class="cm-flujo__nodo" style="--nodo:var(${color})"></span>${l}</li>`;
+    const tramo = (v, l) => `<li class="cm-flujo__tramo"><b>${fmtD(v)}</b><span><strong>Días promedio</strong>${l}</span></li>`;
+    $('#tiempos').innerHTML = `
+      <ol class="cm-flujo">
+        ${hito('Solicitud', '--support-500')}${tramo(t.solAg, 'desde solicitud a agendamiento')}
+        ${hito('Agendamiento', '--corporate-600')}${tramo(t.agEj, 'desde agendamiento a ejecución')}
+        ${hito('Ejecución', '--success-500')}
+      </ol>
+      <hr class="cm-tiempos__sep">
+      <p class="cm-atraso">${icon('alert-triangle')}<span>Promedio de días de atraso</span><b>${fmtD(t.atraso)} días</b></p>`;
+  }
+
+  // 3. Cumplimiento en fecha de compromiso: cifra principal, desglose y alertas
+  function renderHero(c) {
+    const a = c.actual;
+    const sub = (l, v) => `<div class="cm-hero__sub"><dt>${l}</dt><dd>${fmtP(v)}</dd></div>`;
+    const alerta = (tono, ic, n, l) => `<li class="cm-alerta cm-alerta--${tono}">${icon(ic)}<b>${fmtN(n)}</b>${l}</li>`;
+    $('#hero').innerHTML = `
+      <h3 class="cm-hero__label">Cumplimiento en fecha de compromiso</h3>
+      <p class="cm-hero__value">${fmtP(a.aTiempo)}</p>
+      <dl class="cm-hero__subs">
+        ${sub('Agenda específica', a.especifica)}
+        ${sub('SLA 2 días hábiles', a.sla2)}
+        ${sub('SLA 4 días hábiles', a.sla4)}
+      </dl>
+      <ul class="cm-hero__alertas" aria-label="Alertas">
+        ${alerta('err', 'calendar-x', c.vencidas, plural(c.vencidas, 'agenda vencida', 'agendas vencidas'))}
+        ${alerta('warn', 'hourglass', c.proximas, 'próximas a vencer')}
+      </ul>`;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Highcharts: tema con los tokens de Inelcom
+     ------------------------------------------------------------------------ */
+  const C = {
+    s1: css('--cm-serie-1'), s2: css('--cm-serie-2'), plan: css('--cm-plan'), ejec: css('--cm-ejec'), adic: css('--cm-adic'),
+    grid: css('--cm-grid'), eje: css('--cm-eje'), alerta: css('--warning-500'),
+    t1: css('--text-primary'), t2: css('--text-secondary'), t3: css('--text-tertiary'), borde: css('--border-default')
+  };
+  const hayHC = typeof window.Highcharts !== 'undefined';
+  if (hayHC) {
+    Highcharts.setOptions({
+      lang: { decimalPoint: ',', thousandsSep: '.', months: MESES, shortMonths: MES_CORTO },
+      chart: { backgroundColor: 'transparent', style: { fontFamily: 'Inter, sans-serif' }, spacing: [8, 4, 4, 4], animation: { duration: 350 } },
+      title: { text: null }, credits: { enabled: false }, exporting: { enabled: false },
+      colors: [C.s1, C.s2],
+      xAxis: { lineColor: C.eje, tickLength: 0, labels: { style: { color: C.t3, fontSize: '12px' } }, title: { text: null } },
+      yAxis: { gridLineColor: C.grid, labels: { style: { color: C.t3, fontSize: '12px' } }, title: { text: null } },
+      legend: {
+        align: 'left', verticalAlign: 'top', margin: 12, padding: 0, itemDistance: 16, symbolRadius: 2, symbolHeight: 10, symbolWidth: 10,
+        itemStyle: { color: C.t2, fontSize: '12px', fontWeight: '500' }, itemHoverStyle: { color: C.t1 }
+      },
+      tooltip: {
+        useHTML: true, backgroundColor: '#ffffff', borderColor: C.borde, borderRadius: 8, padding: 10,
+        shadow: { color: 'rgba(6,27,55,.12)', offsetX: 0, offsetY: 4, width: 8 }, style: { color: C.t1, fontSize: '12px' }
+      },
+      plotOptions: {
+        series: { animation: { duration: 450 }, states: { inactive: { opacity: 0.35 } } },
+        column: { borderWidth: 0, borderRadius: { radius: 4, where: 'end' }, maxPointWidth: 24, pointPadding: 0.06, groupPadding: 0.16 },
+        bar: {
+          borderWidth: 0, borderRadius: { radius: 4, where: 'end' }, maxPointWidth: 14, pointPadding: 0.14, groupPadding: 0.06,
+          dataLabels: { enabled: true, crop: false, overflow: 'allow', style: { color: C.t1, fontSize: '12px', fontWeight: '700', textOutline: 'none' } }
+        },
+        line: { lineWidth: 2, marker: { enabled: false, radius: 4, symbol: 'circle', lineWidth: 2, lineColor: '#ffffff' } },
+        area: { lineWidth: 2, marker: { enabled: false, radius: 4, symbol: 'circle', lineWidth: 2, lineColor: '#ffffff' } }
+      },
+      accessibility: { enabled: true }
+    });
+  }
+
+  const CH = {};
+  function grafico(id, opts) {
+    if (!hayHC) { $('#' + id).innerHTML = '<p class="cm-vacio">No se pudo cargar Highcharts.</p>'; return; }
+    if (CH[id]) CH[id].destroy();
+    $('#' + id).innerHTML = '';
+    CH[id] = Highcharts.chart(id, opts);
+  }
+  const fila = (color, nombre, valor) => `<div class="cm-tt__r"><span class="cm-tt__s" style="background:${color}"></span>${nombre}<b>${valor}</b></div>`;
+  const tt = (titulo, filas) => `<div class="cm-tt"><div class="cm-tt__t">${esc(titulo)}</div>${filas}</div>`;
+  // Barras horizontales: una serie, valor en la punta; las filas vacías mantienen el alto de cada barra
+  // Margen izquierdo según la etiqueta más larga (hasta el 55 % del ancho), para que ninguna quede cortada
+  const lienzo = document.createElement('canvas').getContext('2d');
+  const anchoTexto = t => { lienzo.font = '12px Inter, sans-serif'; return lienzo.measureText(t).width; };
+  function barras(id, data, cats, fmt, extra) {
+    const tope = $('#' + id).clientWidth * 0.55, largo = Math.max(0, ...cats.map(anchoTexto)) * 1.08 + 16;
+    const izq = Math.ceil(Math.min(tope, largo));
+    grafico(id, Object.assign({
+      chart: { type: 'bar', marginRight: 52, marginLeft: izq },
+      legend: { enabled: false },
+      xAxis: { categories: cats, min: 0, max: cats.length - 1, lineColor: 'transparent', labels: { style: Object.assign({ color: C.t2, fontSize: '12px', whiteSpace: 'nowrap' }, largo > tope ? { width: (izq - 12) + 'px', textOverflow: 'ellipsis' } : {}) } },
+      tooltip: { formatter: function () { return tt(this.point.name, fila(this.point.color, this.series.name, fmt(this.y))); } },
+      plotOptions: { bar: { dataLabels: { formatter: function () { return fmt(this.y); } } } }
+    }, extra));
+  }
+
+  /* ------------------------------------------------------------------------
+     7. Gráficos
+     ------------------------------------------------------------------------ */
+  // Cortes de tiempo para la evolución: últimos 30 días hábiles, 12 semanas o 6 meses
+  function semanas(desde) {
+    const out = [];
+    const d = aFecha(desde); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    for (; iso(d) <= HOY; d.setDate(d.getDate() + 7)) {
+      const dom = new Date(d); dom.setDate(dom.getDate() + 6);
+      const r = [ordDe(iso(d)), Math.min(ordDe(iso(dom)) - (esHabil(dom) ? 0 : 1), H - 1)];
+      if (r[1] >= r[0]) out.push({ r, cat: fmtFc(iso(d)), nombre: `Semana del ${fmtFc(iso(d))}` });
+    }
+    return out;
+  }
+  function cortes(gran) {
+    if (gran === 'semana') return semanas(restarDias(HOY, 7 * 11));
+    const out = [];
+    if (gran === 'dia') {
+      for (let i = ordDe(restarDias(HOY, 29)); i < H; i++) out.push({ r: [i, i], cat: fmtFc(HAB[i]), nombre: fmtF(HAB[i]) });
+    } else {
+      const d = aFecha(HOY);
+      for (let k = 5; k >= 0; k--) {
+        const ini = new Date(d.getFullYear(), d.getMonth() - k, 1), fin = new Date(d.getFullYear(), d.getMonth() - k + 1, 0);
+        out.push({ r: [ordDe(iso(ini)), Math.min(ordDe(iso(fin)) - (esHabil(fin) ? 0 : 1), H - 1)], cat: MES_CORTO[ini.getMonth()], nombre: MESES[ini.getMonth()] + ' ' + ini.getFullYear() });
+      }
+    }
+    return out;
+  }
+  // Cortes del período elegido en el filtro, agrupados por día, semana o mes
+  function cortesPeriodo(r, gran) {
+    const out = [];
+    if (gran === 'dia') {
+      for (let i = r[0]; i < H; i++) out.push({ r: [i, i], cat: fmtFc(HAB[i]), nombre: fmtF(HAB[i]) });
+      return out;
+    }
+    if (gran === 'mes') {
+      const d0 = aFecha(HAB[r[0]]), d1 = aFecha(HOY);
+      for (let m = new Date(d0.getFullYear(), d0.getMonth(), 1); m <= d1; m.setMonth(m.getMonth() + 1)) {
+        const fin = new Date(m.getFullYear(), m.getMonth() + 1, 0);
+        out.push({
+          r: [Math.max(ordDe(iso(m)), r[0]), Math.min(ordDe(iso(fin)) - (esHabil(fin) ? 0 : 1), H - 1)],
+          cat: MES_CORTO[m.getMonth()], nombre: MESES[m.getMonth()] + ' ' + m.getFullYear()
+        });
+      }
+      return out;
+    }
+    return semanas(HAB[r[0]]).map(k => Object.assign(k, { r: [Math.max(k.r[0], r[0]), k.r[1]] }));
+  }
+  const ejecutadaATiempo = a => a.estado === 'ejecutada' && a.ejec <= a.comp;
+  const conCompromisoEn = (lista, r) => lista.filter(a => en(a.comp, r) && a.comp < H && a.estado !== 'cancelada');
+
+  function gEvolucion(c) {
+    const cs = cortes(st.gran);
+    const data = cs.map(k => {
+      const base = conCompromisoEn(c.lista, k.r);
+      return { y: base.length ? +(base.filter(ejecutadaATiempo).length / base.length * 100).toFixed(1) : null, nombre: k.nombre };
+    });
+    const vals = data.map(d => d.y).filter(v => v != null);
+    grafico('ch-evol', {
+      chart: { type: 'area', marginRight: 52 },
+      legend: { enabled: false },
+      xAxis: { categories: cs.map(k => k.cat), labels: { step: st.gran === 'dia' ? 3 : 1 }, crosshair: { color: C.grid, width: 1 } },
+      yAxis: { max: 100, min: Math.max(0, Math.floor((Math.min(...vals, 100) - 6) / 5) * 5), labels: { format: '{value}%' } },
+      tooltip: { formatter: function () { return tt(this.point.nombre, fila(this.color, 'Cumplimiento', fmtP(this.y))); } },
+      series: [{
+        name: 'Cumplimiento', data, color: C.s2, threshold: null,
+        fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(3,155,183,.18)'], [1, 'rgba(3,155,183,0)']] },
+        dataLabels: { enabled: true, crop: false, overflow: 'allow', align: 'left', x: 6, y: 4, style: { fontSize: '13px', fontWeight: '700', color: C.t1, textOutline: 'none' },
+          formatter: function () { return this.point.index === data.length - 1 ? fmtP(this.y) : null; } }
+      }]
+    });
+  }
+
+  function gPlan(c) {
+    const cs = cortesPeriodo(c.r, st.granPlan);
+    const serie = f => cs.map(k => ({ y: c.lista.filter(a => f(a, k.r)).length, nombre: k.nombre }));
+    grafico('ch-plan', {
+      chart: { type: 'column' },
+      legend: { align: 'center', verticalAlign: 'bottom', margin: 12, itemDistance: 24, itemStyle: { color: C.t2, fontSize: '12px', fontWeight: '400' } },
+      xAxis: { categories: cs.map(k => k.cat), labels: { step: cs.length > 16 ? Math.ceil(cs.length / 12) : 1 } },
+      yAxis: { allowDecimals: false },
+      tooltip: { shared: true, formatter: function () { return tt(this.points[0].point.nombre, this.points.map(p => fila(p.color, p.series.name, fmtN(p.y))).join('')); } },
+      plotOptions: { column: { groupPadding: cs.length > 10 ? 0.12 : 0.22 } },
+      series: [
+        { name: 'Planificadas', color: C.plan, data: serie((a, r) => !a.adicional && en(a.fecha, r) && a.estado !== 'cancelada') },
+        { name: 'Ejecutadas', color: C.ejec, data: serie((a, r) => !a.adicional && a.estado === 'ejecutada' && en(a.ejec, r)) },
+        { name: 'Adicionadas', color: C.adic, data: serie((a, r) => a.adicional && a.estado === 'ejecutada' && en(a.ejec, r)) }
+      ]
+    });
+  }
+
+  /* --- Listas con buscador y paginación: 10 elementos por página --- */
+  const POR_PAGINA = 10;
+  const sinTilde = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const LISTAS = { dim: { q: '', pag: 1, args: null }, causas: { q: '', pag: 1, args: null } };
+  const DIM = {
+    proyecto: { etiq: a => PROY[a.proyectoId].razonSocial, titulo: 'proyecto', unidad: ['proyecto', 'proyectos'] },
+    region: { etiq: a => a.region, titulo: 'región', unidad: ['región', 'regiones'] },
+    zona: { etiq: a => a.zona, titulo: 'zona', unidad: ['zona', 'zonas'] },
+    tipo: { etiq: a => tipoLabel[a.tipo] || a.tipo, titulo: 'tipo de trabajo', unidad: ['tipo de trabajo', 'tipos de trabajo'] }
+  };
+
+  // todos: la lista completa, con orden y colores ya fijados (cada elemento conserva su color al buscar o paginar)
+  function pintarLista(id, todos, fmt, serie, ejeMax, unidad) {
+    const L = LISTAS[id];
+    L.args = [todos, fmt, serie, ejeMax, unidad];
+    const q = sinTilde(L.q.trim());
+    const hallados = q ? todos.filter(d => sinTilde(d.name).includes(q)) : todos;
+    const paginas = Math.max(1, Math.ceil(hallados.length / POR_PAGINA));
+    L.pag = Math.min(Math.max(1, L.pag), paginas);
+    const desde = (L.pag - 1) * POR_PAGINA, pagina = hallados.slice(desde, desde + POR_PAGINA);
+
+    $('#pie-' + id).textContent = hallados.length
+      ? `${desde + 1}–${desde + pagina.length} de ${hallados.length} ${plural(hallados.length, unidad[0], unidad[1])}`
+      : '';
+    const nav = $('#pager-' + id);
+    nav.hidden = paginas <= 1;
+    nav.innerHTML = nav.hidden ? '' : `<button type="button" class="btn btn--secondary btn--sm" data-pagina="${L.pag - 1}"${L.pag === 1 ? ' disabled' : ''}>${icon('chevron-left')}Anterior</button>
+      <button type="button" class="btn btn--secondary btn--sm" data-pagina="${L.pag + 1}"${L.pag === paginas ? ' disabled' : ''}>Siguiente${icon('chevron-right')}</button>`;
+
+    if (!pagina.length) {
+      if (CH['ch-' + id]) { CH['ch-' + id].destroy(); delete CH['ch-' + id]; }
+      $('#ch-' + id).innerHTML = `<p class="cm-vacio">${todos.length ? `Sin resultados para “${esc(L.q.trim())}”` : 'Sin datos en el período'}</p>`;
+      return;
+    }
+    const cats = pagina.map(d => d.name);
+    while (cats.length < Math.min(POR_PAGINA, todos.length)) cats.push('');
+    const data = pagina.map(d => Object.assign({}, d));
+    barras('ch-' + id, data, cats, fmt, { yAxis: { visible: false, min: 0, max: ejeMax }, series: [{ name: serie, data }] });
+  }
+
+  function gCausas(c) {
+    const cuenta = {};
+    c.lista.filter(a => a.causa && en(a.fecha != null ? Math.min(a.fecha, H) : a.sol, c.r)).forEach(a => { cuenta[a.causa] = (cuenta[a.causa] || 0) + 1; });
+    const todos = Object.entries(cuenta).sort((x, y) => y[1] - x[1])
+      .map(([name, y], i) => ({ name, y, color: i === 0 ? C.alerta : C.s1 })); // la principal, destacada
+    pintarLista('causas', todos, fmtN, 'Agendas', Math.max(1, ...todos.map(d => d.y)) * 1.1, ['causa', 'causas']);
+  }
+
+  function gDimension(c) {
+    const d = DIM[st.dim];
+    $('#dim-nombre').textContent = d.titulo;
+    $('#q-dim').placeholder = 'Buscar ' + d.titulo;
+    const grupos = {};
+    conCompromisoEn(c.lista, c.r).forEach(a => {
+      const g = grupos[d.etiq(a)] || (grupos[d.etiq(a)] = { n: 0, ok: 0 });
+      g.n++; if (ejecutadaATiempo(a)) g.ok++;
+    });
+    // De menor a mayor: lo que más preocupa queda arriba; los tres más bajos, destacados
+    const todos = Object.entries(grupos).map(([name, g]) => ({ name, y: +(g.ok / g.n * 100).toFixed(1) })).sort((x, y) => x.y - y.y)
+      .map((x, i, arr) => Object.assign(x, { color: i < Math.min(3, arr.length - 1) ? C.alerta : C.s2 }));
+    pintarLista('dim', todos, v => fmtP(v), 'Cumplimiento', 112, d.unidad);
+  }
+
+  /* ------------------------------------------------------------------------
+     8. Filtros y render
+     ------------------------------------------------------------------------ */
+  let ULTIMA;
+  const ahora = new Date();
+  const minDia = ahora.getHours() * 60 + ahora.getMinutes();
+  const ult = Math.max(8 * 60, Math.floor(minDia / 10) * 10); // la integración corre cada 10 minutos
+  const ULTIMA_REAL = String(Math.floor(ult / 60)).padStart(2, '0') + ':' + String(ult % 60).padStart(2, '0');
+
+  ULTIMA = ULTIMA_REAL;
+
+  function llenar(id, valores) {
+    const sel = $(id);
+    valores.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
+  }
+  const ROMANOS = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16 };
+  llenar('#f-proyecto', D.PROYECTOS.map(p => [p.id, p.razonSocial]));
+  llenar('#f-region', [...new Set(ACC.map(a => a.region))].sort((a, b) => ROMANOS[a.split(' ')[0]] - ROMANOS[b.split(' ')[0]]).map(r => [r, r]));
+  llenar('#f-zona', [...new Set(ACC.map(a => a.zona))].sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5))).map(z => [z, z]));
+  llenar('#f-tipo', [...new Set(D.PROYECTOS.map(p => p.tipo))].map(t => [t, tipoLabel[t] || t]));
+
+  function render() {
+    const c = calcular();
+    $('#cm-limpiar').hidden = ![st.proyecto, st.region, st.zona, st.tipo].some(Boolean);
+    ['proyecto', 'region', 'zona', 'tipo'].forEach(k => $('#f-' + k).closest('.cm-chip').classList.toggle('is-activo', !!st[k]));
+    renderAuto(c); renderGestion(c); renderTiempos(c); renderHero(c);
+    gEvolucion(c); gPlan(c); gCausas(c); gDimension(c);
+  }
+
+  const form = $('#cm-filtros');
+  form.addEventListener('change', e => {
+    const t = e.target;
+    if (t.name === 'periodo') st.periodo = +t.value;
+    else if (['proyecto', 'region', 'zona', 'tipo'].includes(t.name)) st[t.name] = t.value;
+    else return;
+    LISTAS.dim.pag = LISTAS.causas.pag = 1;
+    render();
+  });
+  $('#cm-limpiar').addEventListener('click', () => {
+    ['proyecto', 'region', 'zona', 'tipo'].forEach(k => { st[k] = ''; form.elements[k].value = ''; });
+    LISTAS.dim.pag = LISTAS.causas.pag = 1;
+    render();
+    form.elements.proyecto.focus();
+  });
+  $$('input[name="gran"]').forEach(i => i.addEventListener('change', () => { st.gran = i.value; gEvolucion(calcular()); }));
+  $$('input[name="granPlan"]').forEach(i => i.addEventListener('change', () => { st.granPlan = i.value; gPlan(calcular()); }));
+  $$('input[name="dim"]').forEach(i => i.addEventListener('change', () => {
+    st.dim = i.value; LISTAS.dim.q = ''; LISTAS.dim.pag = 1; $('#q-dim').value = '';
+    gDimension(calcular());
+  }));
+  // Buscador y paginador de cada lista
+  Object.keys(LISTAS).forEach(id => {
+    const L = LISTAS[id];
+    $('#q-' + id).addEventListener('input', e => { L.q = e.target.value; L.pag = 1; pintarLista(id, ...L.args); });
+    $('#pager-' + id).addEventListener('click', e => {
+      const b = e.target.closest('button[data-pagina]');
+      if (!b || b.disabled) return;
+      const adelante = +b.dataset.pagina > L.pag;
+      L.pag = +b.dataset.pagina;
+      pintarLista(id, ...L.args);
+      const btns = $$('#pager-' + id + ' button'), sig = btns[adelante ? 1 : 0];
+      (sig && !sig.disabled ? sig : btns.find(x => !x.disabled) || $('#q-' + id)).focus();
+    });
+  });
+
+  /* ------------------------------------------------------------------------
+     9. Sidebar y rol (mismo comportamiento y memoria que la Agenda de red)
+     ------------------------------------------------------------------------ */
+  function toast(msg) {
+    const t = document.createElement('div');
+    t.className = 'toast'; t.innerHTML = `${icon('info')}<span>${esc(msg)}</span>`;
+    $('#toasts').appendChild(t); setTimeout(() => t.remove(), 3500);
+  }
+  function setSidebar(contraido) {
+    document.body.classList.toggle('sb-collapsed', contraido);
+    const b = $('#sidebar-toggle');
+    b.setAttribute('aria-expanded', String(!contraido));
+    b.setAttribute('aria-label', contraido ? 'Expandir menú' : 'Contraer menú');
+    try { localStorage.setItem('nexo-sb', contraido ? '1' : '0'); } catch (e) { /* sin almacenamiento */ }
+    Object.values(CH).forEach(ch => setTimeout(() => ch.reflow(), 220));
+  }
+  $('#sidebar-toggle').addEventListener('click', () => setSidebar(!document.body.classList.contains('sb-collapsed')));
+  document.addEventListener('click', e => {
+    const soon = e.target.closest('[data-soon]');
+    if (!soon) return;
+    e.preventDefault();
+    toast('Esta sección no forma parte de este prototipo.');
+  });
+  const rol = $('#rol');
+  rol.addEventListener('change', () => { try { localStorage.setItem('agenda-rol', rol.value); } catch (e) { /* */ } });
+  let contraido = true;
+  try {
+    contraido = localStorage.getItem('nexo-sb') !== '0';
+    if (localStorage.getItem('agenda-rol') === 'jefatura') rol.value = 'jefatura';
+  } catch (e) { /* sin almacenamiento */ }
+  setSidebar(contraido);
+
+  render();
+  // Para inspección en el prototipo y para el simulador de estados (js/simulador.js)
+  window.__cuadro = {
+    AG, HAB, H, calcular, st, hoyHabil,
+    regenerar(params, ultima) {
+      generar(Object.assign({}, BASE, params));
+      ULTIMA = ultima || ULTIMA_REAL;
+      LISTAS.dim.pag = LISTAS.causas.pag = 1;
+      render();
+    }
+  };
+})();

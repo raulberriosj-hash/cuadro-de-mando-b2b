@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuadro de mando · Agenda de red</title>
+  <link rel="stylesheet" href="inelcom-design-system/tokens.css">
+  <link rel="stylesheet" href="css/app.css?v=43">
+  <link rel="stylesheet" href="css/cuadro.css?v=5">
+</head>
+<body class="body-small">
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></symbol>
+    <symbol id="i-hourglass" viewBox="0 0 24 24"><path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></symbol>
+    <symbol id="i-calendar-plus" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M10 16h4"/><path d="M12 14v4"/></symbol>
+    <symbol id="i-calendar-clock" viewBox="0 0 24 24"><path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M3 6h.01"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M8 6h13"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-alert-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-circle-dashed" viewBox="0 0 24 24"><path d="M10.1 2.18a9.93 9.93 0 0 1 3.8 0"/><path d="M17.6 3.71a9.95 9.95 0 0 1 2.69 2.7"/><path d="M21.82 10.1a9.93 9.93 0 0 1 0 3.8"/><path d="M20.29 17.6a9.95 9.95 0 0 1-2.7 2.69"/><path d="M13.9 21.82a9.94 9.94 0 0 1-3.8 0"/><path d="M6.4 20.29a9.95 9.95 0 0 1-2.69-2.7"/><path d="M2.18 13.9a9.93 9.93 0 0 1 0-3.8"/><path d="M3.71 6.4a9.95 9.95 0 0 1 2.7-2.69"/></symbol>
+    <symbol id="i-circle-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-circle-x" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-calendar-check" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m9 16 2 2 4-4"/></symbol>
+    <symbol id="i-calendar-range" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M17 14h-6"/><path d="M13 18H7"/><path d="M7 14h.01"/><path d="M17 18h.01"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-clipboard-list" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+    <symbol id="i-tower" viewBox="0 0 24 24"><path d="M4.9 16.1C1 12.2 1 5.8 4.9 1.9"/><path d="M7.8 4.7a6.14 6.14 0 0 0-.8 7.5"/><circle cx="12" cy="9" r="2"/><path d="M16.2 4.8c2 2 2.26 5.11.8 7.47"/><path d="M19.1 1.9a9.96 9.96 0 0 1 0 14.1"/><path d="M9.5 18h5"/><path d="m8 22 4-11 4 11"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-user-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.66V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.66"/></symbol>
+    <symbol id="i-user-cog" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a4 4 0 0 1 4-4h6"/><circle cx="18" cy="18" r="2.5"/><path d="M18 14v1.5M18 20.5V22M21.5 18H20M16 18h-1.5"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></symbol>
+    <symbol id="i-file-spreadsheet" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24"><path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect width="20" height="14" x="2" y="6" rx="2"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></symbol>
+    <symbol id="i-bar-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol>
+    <symbol id="i-trending-up" viewBox="0 0 24 24"><path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/></symbol>
+    <symbol id="i-trending-down" viewBox="0 0 24 24"><path d="M22 17 13.5 8.5 8.5 13.5 2 7"/><path d="M16 17h6v-6"/></symbol>
+    <symbol id="i-calendar-x" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="m14 14-4 4"/><path d="m10 14 4 4"/></symbol>
+    <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+    <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+
+  <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+    <div class="sidebar__inner">
+      <div class="sidebar__brand">
+        <img class="sidebar__logo" src="assets/img/logo-inelcom.png" alt="Inelcom Chile">
+        <span class="sidebar__mark" aria-hidden="true"></span>
+      </div>
+
+      <div class="profile">
+        <span class="profile__avatar" aria-hidden="true"><svg class="ic"><use href="#i-user"/></svg></span>
+        <div class="profile__text">
+          <div class="profile__name">Camila Rojas</div>
+          <!-- Rol simulado: Jefatura puede eliminar agendas -->
+          <div class="profile__role">
+            <label for="rol" class="sr-only">Rol</label>
+            <span class="profile__rol-wrap">
+              <select id="rol" class="profile__rol">
+                <option value="gestor">Gestor de proyectos</option>
+                <option value="jefatura">Jefatura</option>
+              </select>
+              <svg class="ic profile__chev" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+            </span>
+            <span>en Nexo B2B</span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidenav" aria-label="Secciones">
+        <ul>
+          <li><a href="https://raulberriosj-hash.github.io/Agenda-Red-B2B/" class="sidenav__link"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg><span class="sidenav__label">Agenda de red</span></a></li>
+          <li><a href="cuadro-de-mando.html" class="sidenav__link" aria-current="page"><svg class="ic" aria-hidden="true"><use href="#i-dashboard"/></svg><span class="sidenav__label">Cuadro de mando</span></a></li>
+          <li><a href="#" class="sidenav__link" data-soon><svg class="ic" aria-hidden="true"><use href="#i-briefcase"/></svg><span class="sidenav__label">Proyectos GIT</span></a></li>
+          <li><a href="#" class="sidenav__link" data-soon><svg class="ic" aria-hidden="true"><use href="#i-gauge"/></svg><span class="sidenav__label">Dashboards KPI</span></a></li>
+          <li><a href="#" class="sidenav__link" data-soon><svg class="ic" aria-hidden="true"><use href="#i-bar-chart"/></svg><span class="sidenav__label">Indicadores</span></a></li>
+          <li><a href="#" class="sidenav__link" data-soon><svg class="ic" aria-hidden="true"><use href="#i-monitor"/></svg><span class="sidenav__label">Monitor</span></a></li>
+          <li><a href="#" class="sidenav__link" data-soon><svg class="ic" aria-hidden="true"><use href="#i-settings"/></svg><span class="sidenav__label">Administración</span></a></li>
+        </ul>
+      </nav>
+
+      <div class="sidebar__foot">
+        <button type="button" class="sidebar__icon-btn" data-soon aria-label="Cerrar sesión" title="Cerrar sesión"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg></button>
+      </div>
+    </div>
+    <button type="button" class="sidebar__toggle" id="sidebar-toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Expandir menú">
+      <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg>
+    </button>
+  </aside>
+
+  <div class="app">
+    <header class="topbar">
+      <h1 class="topbar__title">Cuadro de mando · Agenda de red</h1>
+    </header>
+
+    <main id="main" class="page cm-page">
+
+      <form class="cm-filtros" id="cm-filtros" role="search" aria-label="Filtros" onsubmit="return false">
+        <span class="cm-filtros__titulo" aria-hidden="true"><svg class="ic"><use href="#i-filter"/></svg>Filtros</span>
+        <fieldset class="cm-periodo">
+          <legend class="sr-only">Período</legend>
+          <input type="radio" id="p-7" name="periodo" value="7"><label for="p-7">7 días</label>
+          <input type="radio" id="p-30" name="periodo" value="30" checked><label for="p-30">30 días</label>
+          <input type="radio" id="p-90" name="periodo" value="90"><label for="p-90">90 días</label>
+        </fieldset>
+        <span class="cm-filtros__sep" aria-hidden="true"></span>
+        <label class="cm-chip" for="f-proyecto">
+          <span class="cm-chip__k">Proyecto</span>
+          <select id="f-proyecto" name="proyecto"><option value="">Todos</option></select>
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </label>
+        <label class="cm-chip" for="f-region">
+          <span class="cm-chip__k">Región</span>
+          <select id="f-region" name="region"><option value="">Todas</option></select>
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </label>
+        <label class="cm-chip" for="f-zona">
+          <span class="cm-chip__k">Zona</span>
+          <select id="f-zona" name="zona"><option value="">Todas</option></select>
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </label>
+        <label class="cm-chip" for="f-tipo">
+          <span class="cm-chip__k">Tipo de trabajo</span>
+          <select id="f-tipo" name="tipo"><option value="">Todos</option></select>
+          <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+        </label>
+        <button type="button" class="btn-link cm-filtros__limpiar" id="cm-limpiar" hidden>Limpiar filtros</button>
+      </form>
+
+      <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con Tigo -->
+      <section class="cm-sec cm-sec--junta" aria-labelledby="s-auto">
+        <h2 class="cm-sec__title" id="s-auto"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-persona-check.svg" alt=""></span>Control de automatización</h2>
+        <article class="card cm-auto" id="auto" aria-labelledby="s-auto"></article>
+      </section>
+
+      <!-- 2. GESTIÓN DE AGENDAS: cómo se mueven y cuánto tardan -->
+      <section class="cm-sec" aria-labelledby="s-gestion">
+        <h2 class="cm-sec__title" id="s-gestion"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-gestion.svg" alt=""></span>Gestión de agendas</h2>
+        <article class="card cm-gestion" id="gestion" aria-label="Solicitudes de agenda"></article>
+        <div class="cm-row cm-row--gestion">
+          <article class="card cm-chart" aria-labelledby="t-tiempos">
+            <header class="cm-chart__head"><h3 class="cm-chart__title" id="t-tiempos">Tiempo de gestión</h3></header>
+            <div class="cm-tiempos" id="tiempos"></div>
+          </article>
+          <article class="card cm-chart" aria-labelledby="t-plan">
+            <header class="cm-chart__head">
+              <h3 class="cm-chart__title" id="t-plan">Estado Agendas</h3>
+              <fieldset>
+                <legend class="sr-only">Agrupar estado de agendas</legend>
+                <div class="segmented segmented--sm">
+                  <input type="radio" id="gp-dia" name="granPlan" value="dia"><label for="gp-dia">Diaria</label>
+                  <input type="radio" id="gp-semana" name="granPlan" value="semana" checked><label for="gp-semana">Semanal</label>
+                  <input type="radio" id="gp-mes" name="granPlan" value="mes"><label for="gp-mes">Mensual</label>
+                </div>
+              </fieldset>
+            </header>
+            <div class="cm-chart__plot cm-chart__plot--plan" id="ch-plan"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 3. CUMPLIMIENTO: ¿cumplimos la fecha comprometida? -->
+      <section class="cm-sec" aria-labelledby="s-cumplimiento">
+        <h2 class="cm-sec__title" id="s-cumplimiento"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-persona-check.svg" alt=""></span>Cumplimiento</h2>
+        <div class="cm-row cm-row--cumplimiento">
+          <article class="card cm-hero" id="hero" aria-label="Cumplimiento en fecha de compromiso"></article>
+          <article class="card cm-chart" aria-labelledby="t-evol">
+            <header class="cm-chart__head">
+              <h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3>
+              <fieldset>
+                <legend class="sr-only">Ver evolución</legend>
+                <div class="segmented segmented--sm">
+                  <input type="radio" id="g-dia" name="gran" value="dia"><label for="g-dia">Diaria</label>
+                  <input type="radio" id="g-semana" name="gran" value="semana" checked><label for="g-semana">Semanal</label>
+                  <input type="radio" id="g-mes" name="gran" value="mes"><label for="g-mes">Mensual</label>
+                </div>
+              </fieldset>
+            </header>
+            <div class="cm-chart__plot" id="ch-evol"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 4. DETALLE: dónde y por qué se incumple (buscador y 10 por página) -->
+      <section class="cm-sec" aria-label="Dónde y por qué se incumple">
+        <div class="cm-row cm-row--detalle">
+          <article class="card cm-chart cm-lista" aria-labelledby="t-dim">
+            <header class="cm-chart__head">
+              <h3 class="cm-chart__title" id="t-dim">Cumplimiento por <span id="dim-nombre">proyecto</span></h3>
+              <fieldset>
+                <legend class="sr-only">Ver cumplimiento por</legend>
+                <div class="segmented segmented--sm">
+                  <input type="radio" id="d-proyecto" name="dim" value="proyecto" checked><label for="d-proyecto">Proyectos</label>
+                  <input type="radio" id="d-region" name="dim" value="region"><label for="d-region">Región</label>
+                  <input type="radio" id="d-zona" name="dim" value="zona"><label for="d-zona">Zona</label>
+                  <input type="radio" id="d-tipo" name="dim" value="tipo"><label for="d-tipo">Tipo de trabajo</label>
+                </div>
+              </fieldset>
+            </header>
+            <div class="search cm-lista__buscar">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="sr-only" for="q-dim">Buscar</label>
+              <input id="q-dim" type="search" class="input" placeholder="Buscar proyecto" autocomplete="off">
+            </div>
+            <div class="cm-chart__plot cm-chart__plot--lista" id="ch-dim"></div>
+            <footer class="cm-lista__pie">
+              <p id="pie-dim" aria-live="polite"></p>
+              <nav class="pager" id="pager-dim" aria-label="Páginas de cumplimiento"></nav>
+            </footer>
+          </article>
+          <article class="card cm-chart cm-lista" aria-labelledby="t-causas">
+            <header class="cm-chart__head">
+              <h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3>
+            </header>
+            <div class="search cm-lista__buscar">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="sr-only" for="q-causas">Buscar</label>
+              <input id="q-causas" type="search" class="input" placeholder="Buscar causa" autocomplete="off">
+            </div>
+            <div class="cm-chart__plot cm-chart__plot--lista" id="ch-causas"></div>
+            <footer class="cm-lista__pie">
+              <p id="pie-causas" aria-live="polite"></p>
+              <nav class="pager" id="pager-causas" aria-label="Páginas de causas"></nav>
+            </footer>
+          </article>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
+  <script src="js/data.js?v=43"></script>
+  <script src="js/cuadro.js?v=6"></script>
+  <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
+  <script src="js/simulador.js?v=1"></script>
+</body>
+</html>
