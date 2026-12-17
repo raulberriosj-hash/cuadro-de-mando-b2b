@@ -6,7 +6,7 @@
   <title>Cuadro de mando · Agenda de red</title>
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=5">
+  <link rel="stylesheet" href="css/cuadro.css?v=14">
 </head>
 <body class="body-small">
 
@@ -166,7 +166,7 @@
 
       <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con Tigo -->
       <section class="cm-sec cm-sec--junta" aria-labelledby="s-auto">
-        <h2 class="cm-sec__title" id="s-auto"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-persona-check.svg" alt=""></span>Control de automatización</h2>
+        <h2 class="cm-sec__title" id="s-auto"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-robot.svg" alt=""></span>Control de automatización</h2>
         <article class="card cm-auto" id="auto" aria-labelledby="s-auto"></article>
       </section>
 
@@ -196,11 +196,14 @@
         </div>
       </section>
 
-      <!-- 3. CUMPLIMIENTO: ¿cumplimos la fecha comprometida? -->
+      <!-- 3. CUMPLIMIENTO: agenda (volumen, específica, adiciones), SLA y su evolución -->
       <section class="cm-sec" aria-labelledby="s-cumplimiento">
         <h2 class="cm-sec__title" id="s-cumplimiento"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-persona-check.svg" alt=""></span>Cumplimiento</h2>
         <div class="cm-row cm-row--cumplimiento">
-          <article class="card cm-hero" id="hero" aria-label="Cumplimiento en fecha de compromiso"></article>
+          <div class="cm-col">
+            <article class="card cm-hero" id="hero" aria-labelledby="t-agenda"></article>
+            <article class="card cm-hero" id="sla" aria-labelledby="t-sla"></article>
+          </div>
           <article class="card cm-chart" aria-labelledby="t-evol">
             <header class="cm-chart__head">
               <h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3>
@@ -271,8 +274,8 @@
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=6"></script>
+  <script src="js/cuadro.js?v=21"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
-  <script src="js/simulador.js?v=1"></script>
+  <script src="js/simulador.js?v=6"></script>
 </body>
 </html>

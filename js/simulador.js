@@ -20,6 +20,8 @@
       p: { mAtraso: 2, atraso: .26, deriva: .3, cancel: .05, susp: .07, reag: .13, syncErr: .13, syncErrHoy: .3, syncPend: .75 } },
     { id: 'integracion', nombre: 'Integración con fallas', hint: 'Operación normal, pero Tigo no sincroniza bien',
       p: { syncErr: .16, syncErrHoy: .45, syncPend: .9 }, ultima: '07:40' },
+    { id: 'adicionales', nombre: 'Compromiso cubierto con adicionales', hint: 'Lo que falta cada día se completa con agendas agregadas el mismo día',
+      p: { vol: .75, relleno: 1 } },
     { id: 'demanda', nombre: 'Alta demanda', hint: 'El doble de solicitudes por día',
       p: { vol: 2.1, atraso: .04, reag: .07 } },
     { id: 'vacio', nombre: 'Sin datos', hint: 'Período sin solicitudes', p: { vacio: true } }
@@ -36,7 +38,7 @@
     .sim__boton:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 2px; }
     .sim__boton .ic { width: 16px; height: 16px; }
     .sim__boton b { padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--warning-200); color: var(--warning-900); }
-    .sim__panel { width: 300px; padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+    .sim__panel { width: 300px; max-height: calc(100vh - 96px); overflow-y: auto; padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
       background: var(--background-primary); box-shadow: 0 12px 32px rgb(6 27 55 / .18); }
     .sim__panel[hidden] { display: none; }
     .sim__cab { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); }
@@ -59,6 +61,8 @@
     .sim__op input:checked + span { background: var(--background-brand-subtle); }
     .sim__op input:checked + span::before { border: 4px solid var(--interactive-primary); }
     .sim__op input:focus-visible + span { outline: 3px solid var(--border-focus); outline-offset: -1px; }
+    .sim__grupo { margin: 0 0 var(--space-1); padding-left: var(--space-3); font-size: 11px; font-weight: var(--font-weight-semibold);
+      letter-spacing: .04em; text-transform: uppercase; color: var(--text-tertiary); }
     .sim__nota { margin: var(--space-3) 0 0; font-size: 11px; line-height: 1.4; color: var(--text-tertiary); }
   `;
   document.head.appendChild(estilo);
@@ -75,7 +79,7 @@
         <button type="button" class="sim__cerrar" id="sim-cerrar" aria-label="Cerrar simulador">${ic('x')}</button>
       </div>
       <fieldset>
-        <legend class="sr-only">Escenario</legend>
+        <legend class="sim__grupo">Escenario</legend>
         ${ESCENARIOS.map(e => `<label class="sim__op"><input type="radio" name="sim-escenario" value="${e.id}"><span><strong>${e.nombre}</strong>${e.hint}</span></label>`).join('')}
       </fieldset>
       <p class="sim__nota">Solo cambia los datos simulados de esta pantalla; los filtros siguen funcionando.</p>

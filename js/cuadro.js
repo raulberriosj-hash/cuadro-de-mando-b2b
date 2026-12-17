@@ -5,10 +5,11 @@
    cada indicador a partir de él, así que los filtros recalculan todo.
 
    Definiciones usadas (para revisarlas con negocio):
-   · Compromiso de volumen: agendas ejecutadas (incluidas adiciones) sobre el
-     volumen comprometido por proyecto y día hábil.
-   · Agenda específica: agendas ejecutadas el mismo día agendado, sobre las
-     agendas con fecha en el período (sin canceladas).
+   · Compromiso de volumen: todas las agendas ejecutadas, sobre el volumen
+     comprometido por proyecto y día hábil.
+   · Agenda específica: lo mismo, sin contar las agendas adicionales (creadas
+     y ejecutadas el mismo día).
+   · Ambos tienen un tope de 100 %.
    · SLA 2 / 4 días hábiles: agendas C1 / C2 ejecutadas a más tardar en su
      fecha compromiso (fecha agendada + 2 o 4 días hábiles).
    · Vencidas: sin ejecutar y con fecha compromiso ya pasada (al día de hoy).
@@ -58,6 +59,7 @@
   const fmtD = x => (x == null || isNaN(x)) ? '—' : x.toLocaleString('es-CL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const plural = (n, a, b) => n === 1 ? a : b;
   const pct = (a, b) => b ? a / b * 100 : null;
+  const hasta100 = v => v == null ? null : Math.min(100, v); // un cumplimiento no pasa del 100 %
   const prom = arr => arr.length ? arr.reduce((s, x) => s + x, 0) / arr.length : null;
 
   /* ------------------------------------------------------------------------
@@ -75,11 +77,33 @@
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
   const wpick = pares => { let r = rnd(), acc = 0; for (const [v, w] of pares) { acc += w; if (r < acc) return v; } return pares[pares.length - 1][0]; };
 
-  const PROY = Object.fromEntries(D.PROYECTOS.map(p => [p.id, p]));
-  const ACC = D.ACCESOS;
+  // Proyectos: los 9 de la maqueta más otros ficticios con el mismo formato de código (CHI-…),
+  // para ver el tablero con una cartera de tamaño real. No cambia js/data.js (lo usa la Agenda).
+  const N_PROYECTOS = 60;
+  const ESCALA = 3; // volumen diario de la cartera completa, frente al de los 9 proyectos de la maqueta
+  const rp = mulberry32(4741272);
+  const PROYECTOS = D.PROYECTOS.slice();
+  const ACC = D.ACCESOS.slice();
+  const ATRASO_PROY = { P3: 0.16, P8: 0.2, P5: 0.08, P9: 0.06 }; // proyectos con más atraso (distancia, permisos)
+  {
+    const tipos = [['HAB', .55], ['UPGRADE', .2], ['TRASLADO', .15], ['BAJA', .1]];
+    let num = 4797000;
+    for (let i = PROYECTOS.length + 1; i <= N_PROYECTOS; i++) {
+      num += 600 + Math.floor(rp() * 9000);
+      let r = rp(), tipo = 'HAB';
+      for (const [t, w] of tipos) { if (r < w) { tipo = t; break; } r -= w; }
+      const id = 'P' + i;
+      PROYECTOS.push({ id, codigo: `CHI-00${num}-${Math.floor(rp() * 10)}`, tipo });
+      for (let k = 1 + Math.floor(rp() * 3); k > 0; k--) {
+        const base = D.ACCESOS[Math.floor(rp() * D.ACCESOS.length)];
+        ACC.push({ id: `${id}-A${k}`, proyectoId: id, region: base.region, zona: base.zona });
+      }
+      if (rp() < .3) ATRASO_PROY[id] = +(rp() * .18).toFixed(2);
+    }
+  }
+  const PROY = Object.fromEntries(PROYECTOS.map(p => [p.id, p]));
   const DIAS_SLA = { C1: 2, C2: 4 };
-  // Proyectos y zonas con más atraso (distancia, permisos): dan variación realista
-  const ATRASO_PROY = { P3: 0.16, P8: 0.2, P5: 0.08, P9: 0.06 };
+  // Zonas con más atraso: dan variación realista
   const ATRASO_ZONA = { 'ZONA 5': 0.08, 'ZONA 8': 0.1, 'ZONA 12': 0.12 };
   const CAUSAS = [
     ['Cliente no disponible en sitio', 0.24],
@@ -103,6 +127,7 @@
 
   // Parámetros del histórico. Con estos valores por defecto se obtienen los datos de siempre;
   // el simulador de estados (js/simulador.js) los cambia para ver el tablero en otros escenarios.
+  const INI = H - 175; // ~8 meses hábiles de historia
   const BASE = {
     vol: 1,            // multiplicador de solicitudes por día
     mAtraso: 1,        // multiplicador del atraso propio de proyectos y zonas
@@ -110,18 +135,26 @@
     deriva: 0,         // atraso extra que crece hacia hoy (empeora la tendencia)
     cancel: .028, susp: .038, reag: .059,   // probabilidad de cada desenlace
     syncErr: .032, syncErrHoy: .08, syncPend: .45, // sincronización con Tigo
+    adic: .03,         // agendas adicionales del día (creadas y ejecutadas el mismo día), sobre el volumen diario
+    relleno: 0,        // parte de lo que falta para el compromiso diario que se cubre con adicionales
     vacio: false       // sin solicitudes en todo el histórico
   };
+  // Volumen comprometido por proyecto y día hábil: proporcional a sus accesos y al volumen
+  // habitual de solicitudes de ese día (crece junto con la operación)
+  const VOL_K = .96; // calibrado para que un período normal ronde el 96 % de agenda específica
   const AG = [];
   let nId = 1200;
-  const INI = H - 175; // ~8 meses hábiles de historia
+  const accPorProy = {};
+  ACC.forEach(ac => { accPorProy[ac.proyectoId] = (accPorProy[ac.proyectoId] || 0) + 1; });
+  const volDia = d => (11.5 + 4 * (d - INI) / (H - INI)) * ESCALA;
+  const compDia = (pid, d) => volDia(d) * VOL_K * accPorProy[pid] / ACC.length;
   function generar(P) {
   AG.length = 0; nId = 1200; rnd = mulberry32(20261215);
   if (P.vacio) return;
   const cCancel = P.cancel, cSusp = cCancel + P.susp, cReag = cSusp + P.reag;
   for (let i = INI; i <= H; i++) {
     const tend = (i - INI) / (H - INI);
-    const n = Math.round((9 + tend * 4 + rnd() * 5) * P.vol);
+    const n = Math.round((9 + tend * 4 + rnd() * 5) * ESCALA * P.vol);
     for (let k = 0; k < n; k++) {
       const ac = pick(ACC), pr = PROY[ac.proyectoId];
       const a = {
@@ -137,7 +170,6 @@
       if (a.ag > H || (a.ag === H && rnd() < .35)) { a.ag = null; continue; } // aún sin agendar
       a.fecha = a.ag + wpick([[1, .2], [2, .3], [3, .25], [4, .15], [5, .1]]);
       a.comp = a.fecha + DIAS_SLA[a.cluster];
-      a.adicional = rnd() < .07;
 
       // Sincronización con Tigo
       if (a.ag === H) a.sync = rnd() < P.syncPend ? 'pendiente' : rnd() < P.syncErrHoy ? 'error' : 'ok';
@@ -164,13 +196,27 @@
       if (a.estado === 'confirmada' && a.comp < H && !a.causa) a.causa = wpick(CAUSAS);
     }
   }
+
+  // Agendas adicionales: se crean y se ejecutan el mismo día, fuera de lo planificado
+  const ejecPorDia = {};
+  AG.forEach(a => { if (a.estado === 'ejecutada') ejecPorDia[a.ejec] = (ejecPorDia[a.ejec] || 0) + 1; });
+  const adicional = (d, ac) => {
+    const pr = PROY[ac.proyectoId], cluster = rnd() < 0.6 ? 'C1' : 'C2';
+    AG.push({
+      id: ++nId, proyectoId: pr.id, region: ac.region, zona: ac.zona, tipo: pr.tipo,
+      cluster, sol: d, ag: d, fecha: d, comp: d + DIAS_SLA[cluster], ejec: d,
+      estado: 'ejecutada', reag: false, adicional: true, causa: null,
+      sync: 'ok', syncMin: Math.floor(rnd() * 600), error: null
+    });
+  };
+  for (let d = INI; d < H; d++) {
+    for (let k = Math.floor(volDia(d) * P.adic + rnd()); k > 0; k--) adicional(d, pick(ACC));
+    if (!P.relleno) continue;
+    const falta = volDia(d) * VOL_K - (ejecPorDia[d] || 0); // lo que falta ese día para el compromiso
+    for (let k = Math.floor(Math.max(0, falta) * P.relleno + rnd()); k > 0; k--) adicional(d, pick(ACC));
+  }
   }
   generar(BASE);
-
-  // Volumen comprometido por proyecto y día hábil (proporcional a sus accesos)
-  const VOL_DIA = 13.4;
-  const accPorProy = {};
-  ACC.forEach(ac => { accPorProy[ac.proyectoId] = (accPorProy[ac.proyectoId] || 0) + 1; });
 
   /* ------------------------------------------------------------------------
      3. Estado de la pantalla y filtros
@@ -192,11 +238,10 @@
   function compromiso(lista, r) {
     const enFecha = lista.filter(a => en(a.fecha, r) && a.fecha < H && a.estado !== 'cancelada');
     const ejecutadas = lista.filter(a => a.estado === 'ejecutada' && en(a.ejec, r));
-    const dias = Math.max(0, Math.min(r[1], H - 1) - r[0] + 1);
     let compVol = 0;
-    D.PROYECTOS.forEach(p => {
-      const accs = ACC.filter(ac => ac.proyectoId === p.id);
-      compVol += VOL_DIA * (accPorProy[p.id] / ACC.length) * (accs.filter(accPasa).length / accs.length) * dias;
+    PROYECTOS.forEach(p => {
+      const accs = ACC.filter(ac => ac.proyectoId === p.id), parte = accs.filter(accPasa).length / accs.length;
+      if (parte) for (let d = r[0]; d <= Math.min(r[1], H - 1); d++) compVol += compDia(p.id, d) * parte;
     });
     const sla = cl => {
       const base = lista.filter(a => a.cluster === cl && en(a.comp, r) && a.comp < H && a.estado !== 'cancelada');
@@ -205,8 +250,8 @@
     const conComp = conCompromisoEn(lista, r);
     return {
       aTiempo: pct(conComp.filter(ejecutadaATiempo).length, conComp.length),
-      volumen: pct(ejecutadas.length, compVol),
-      especifica: pct(enFecha.filter(a => a.estado === 'ejecutada' && a.ejec === a.fecha).length, enFecha.length),
+      volumen: hasta100(pct(ejecutadas.length, compVol)),
+      especifica: hasta100(pct(ejecutadas.filter(a => !a.adicional).length, compVol)),
       sla2: sla('C1'), sla4: sla('C2'),
       adiciones: ejecutadas.filter(a => a.adicional).length,
       agendado: pct(enFecha.filter(a => a.estado === 'ejecutada').length, enFecha.length)
@@ -317,19 +362,34 @@
       <p class="cm-atraso">${icon('alert-triangle')}<span>Promedio de días de atraso</span><b>${fmtD(t.atraso)} días</b></p>`;
   }
 
-  // 3. Cumplimiento en fecha de compromiso: cifra principal, desglose y alertas
+  // 3. Cumplimiento: cada indicador con su valor, sin imponer cómo compararlos.
+  //    El volumen de compromiso va más grande porque es el más global.
+  const META_SLA = 95; // % esperado de cumplimiento SLA (supuesto, para el color de la cifra)
+  const tonoSla = v => v == null ? '' : v >= META_SLA ? 'ok' : v >= META_SLA - 5 ? 'warn' : 'err';
+  const textoTono = { ok: 'cumple la meta', warn: 'cerca de la meta', err: 'bajo la meta' };
   function renderHero(c) {
     const a = c.actual;
-    const sub = (l, v) => `<div class="cm-hero__sub"><dt>${l}</dt><dd>${fmtP(v)}</dd></div>`;
-    const alerta = (tono, ic, n, l) => `<li class="cm-alerta cm-alerta--${tono}">${icon(ic)}<b>${fmtN(n)}</b>${l}</li>`;
     $('#hero').innerHTML = `
-      <h3 class="cm-hero__label">Cumplimiento en fecha de compromiso</h3>
-      <p class="cm-hero__value">${fmtP(a.aTiempo)}</p>
-      <dl class="cm-hero__subs">
-        ${sub('Agenda específica', a.especifica)}
-        ${sub('SLA 2 días hábiles', a.sla2)}
-        ${sub('SLA 4 días hábiles', a.sla4)}
-      </dl>
+      <h3 class="cm-hero__label" id="t-agenda">Cumplimiento de agenda</h3>
+      <div class="cm-agenda">
+        <p class="cm-agenda__k" id="k-volumen">Volumen de compromiso</p>
+        <div class="cm-agenda__fila">
+          <p class="cm-agenda__v" aria-describedby="k-volumen">${fmtP(a.volumen)}</p>
+          <ul class="cm-agenda__datos">
+            <li class="cm-dato cm-dato--esp">${icon('calendar')}<b>${fmtP(a.especifica)}</b>Agenda específica</li>
+            <li class="cm-dato cm-dato--adic">${icon('plus-circle')}<b>${fmtN(a.adiciones)}</b>${plural(a.adiciones, 'Adición ejecutada', 'Adiciones ejecutadas')}</li>
+          </ul>
+        </div>
+      </div>`;
+
+    const sla = (dias, v) => {
+      const t = tonoSla(v);
+      return `<div class="cm-sla__dato"><dt><b>${dias}</b> días hábiles</dt><dd class="${t ? 'is-' + t : ''}">${fmtP(v)}${t ? `<span class="sr-only"> (${textoTono[t]})</span>` : ''}</dd></div>`;
+    };
+    const alerta = (tono, ic, n, l) => `<li class="cm-alerta cm-alerta--${tono}">${icon(ic)}<b>${fmtN(n)}</b>${l}</li>`;
+    $('#sla').innerHTML = `
+      <h3 class="cm-hero__label" id="t-sla">Cumplimiento SLA de compromiso</h3>
+      <dl class="cm-sla">${sla(2, a.sla2)}${sla(4, a.sla4)}</dl>
       <ul class="cm-hero__alertas" aria-label="Alertas">
         ${alerta('err', 'calendar-x', c.vencidas, plural(c.vencidas, 'agenda vencida', 'agendas vencidas'))}
         ${alerta('warn', 'hourglass', c.proximas, 'próximas a vencer')}
@@ -451,25 +511,28 @@
   const ejecutadaATiempo = a => a.estado === 'ejecutada' && a.ejec <= a.comp;
   const conCompromisoEn = (lista, r) => lista.filter(a => en(a.comp, r) && a.comp < H && a.estado !== 'cancelada');
 
+  // Evolución del volumen de compromiso y de la agenda específica
   function gEvolucion(c) {
     const cs = cortes(st.gran);
-    const data = cs.map(k => {
-      const base = conCompromisoEn(c.lista, k.r);
-      return { y: base.length ? +(base.filter(ejecutadaATiempo).length / base.length * 100).toFixed(1) : null, nombre: k.nombre };
-    });
-    const vals = data.map(d => d.y).filter(v => v != null);
+    const vals = cs.map(k => compromiso(c.lista, k.r));
+    const red = v => v == null ? null : +v.toFixed(1);
+    const serie = clave => vals.map((v, i) => ({ y: red(v[clave]), nombre: cs[i].nombre }));
+    const todos = vals.flatMap(v => [v.volumen, v.especifica]).filter(v => v != null);
+    const ejeMin = Math.max(0, Math.floor((Math.min(...todos, 100) - 3) / 5) * 5);
+    const ultimo = () => ({ enabled: true, crop: false, overflow: 'allow', align: 'left', x: 6, y: 4, allowOverlap: false,
+      style: { fontSize: '13px', fontWeight: '700', color: C.t1, textOutline: 'none' },
+      formatter: function () { return this.point.index === cs.length - 1 ? fmtP(this.y) : null; } });
     grafico('ch-evol', {
-      chart: { type: 'area', marginRight: 52 },
-      legend: { enabled: false },
+      chart: { type: 'line', marginRight: 52 },
+      legend: { enabled: true, align: 'left', verticalAlign: 'top', margin: 8, itemDistance: 24, itemStyle: { color: C.t2, fontSize: '12px', fontWeight: '400' } },
       xAxis: { categories: cs.map(k => k.cat), labels: { step: st.gran === 'dia' ? 3 : 1 }, crosshair: { color: C.grid, width: 1 } },
-      yAxis: { max: 100, min: Math.max(0, Math.floor((Math.min(...vals, 100) - 6) / 5) * 5), labels: { format: '{value}%' } },
-      tooltip: { formatter: function () { return tt(this.point.nombre, fila(this.color, 'Cumplimiento', fmtP(this.y))); } },
-      series: [{
-        name: 'Cumplimiento', data, color: C.s2, threshold: null,
-        fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(3,155,183,.18)'], [1, 'rgba(3,155,183,0)']] },
-        dataLabels: { enabled: true, crop: false, overflow: 'allow', align: 'left', x: 6, y: 4, style: { fontSize: '13px', fontWeight: '700', color: C.t1, textOutline: 'none' },
-          formatter: function () { return this.point.index === data.length - 1 ? fmtP(this.y) : null; } }
-      }]
+      yAxis: { min: ejeMin, max: 100, tickInterval: 100 - ejeMin <= 30 ? 5 : 10, labels: { format: '{value}%' } },
+      tooltip: { shared: true, formatter: function () { return tt(this.points[0].point.nombre, this.points.map(p => fila(p.color, p.series.name, fmtP(p.y))).join('')); } },
+      series: [
+        { type: 'area', name: 'Volumen de compromiso', color: C.plan, data: serie('volumen'), threshold: null, dataLabels: ultimo(),
+          fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, 'rgba(0,191,214,.2)'], [1, 'rgba(0,191,214,0)']] } },
+        { name: 'Agenda específica', color: C.s1, data: serie('especifica'), dataLabels: ultimo() }
+      ]
     });
   }
 
@@ -496,7 +559,7 @@
   const sinTilde = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const LISTAS = { dim: { q: '', pag: 1, args: null }, causas: { q: '', pag: 1, args: null } };
   const DIM = {
-    proyecto: { etiq: a => PROY[a.proyectoId].razonSocial, titulo: 'proyecto', unidad: ['proyecto', 'proyectos'] },
+    proyecto: { etiq: a => PROY[a.proyectoId].codigo, titulo: 'proyecto', unidad: ['proyecto', 'proyectos'] },
     region: { etiq: a => a.region, titulo: 'región', unidad: ['región', 'regiones'] },
     zona: { etiq: a => a.zona, titulo: 'zona', unidad: ['zona', 'zonas'] },
     tipo: { etiq: a => tipoLabel[a.tipo] || a.tipo, titulo: 'tipo de trabajo', unidad: ['tipo de trabajo', 'tipos de trabajo'] }
@@ -570,10 +633,10 @@
     valores.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); });
   }
   const ROMANOS = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12, XIII: 13, XIV: 14, XV: 15, XVI: 16 };
-  llenar('#f-proyecto', D.PROYECTOS.map(p => [p.id, p.razonSocial]));
+  llenar('#f-proyecto', PROYECTOS.map(p => [p.id, p.codigo]));
   llenar('#f-region', [...new Set(ACC.map(a => a.region))].sort((a, b) => ROMANOS[a.split(' ')[0]] - ROMANOS[b.split(' ')[0]]).map(r => [r, r]));
   llenar('#f-zona', [...new Set(ACC.map(a => a.zona))].sort((a, b) => parseInt(a.slice(5)) - parseInt(b.slice(5))).map(z => [z, z]));
-  llenar('#f-tipo', [...new Set(D.PROYECTOS.map(p => p.tipo))].map(t => [t, tipoLabel[t] || t]));
+  llenar('#f-tipo', [...new Set(PROYECTOS.map(p => p.tipo))].map(t => [t, tipoLabel[t] || t]));
 
   function render() {
     const c = calcular();

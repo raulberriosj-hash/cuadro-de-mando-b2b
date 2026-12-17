@@ -88,7 +88,9 @@
 .cm-row { display: grid; gap: var(--space-6); }
 .cm-row > * { min-width: 0; }
 .cm-row--gestion { grid-template-columns: 360px minmax(0, 1fr); }
-.cm-row--cumplimiento { grid-template-columns: minmax(0, 536fr) minmax(0, 744fr); }
+.cm-row--cumplimiento { grid-template-columns: minmax(0, 424fr) minmax(0, 680fr); }
+.cm-col { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
+.cm-col > .card { flex: 1 1 auto; }
 .cm-row--detalle { grid-template-columns: minmax(0, 770fr) minmax(0, 510fr); }
 .cm-punto { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
 
@@ -99,6 +101,10 @@
 .cm-chart__plot { flex: 1 0 auto; height: 201px; min-width: 0; }
 .cm-chart__plot--plan { height: 262px; }
 .cm-chart__plot--lista { height: 400px; }
+/* Selectores y buscadores más redondeados en el cuadro de mando: 8 px afuera, 6 px adentro (2 px de margen) */
+.cm-page .segmented { border-radius: var(--radius-md); }
+.cm-page .segmented label { border-radius: calc(var(--radius-md) - 2px); }
+.cm-page .search > .input { border-radius: var(--radius-md); }
 .segmented--sm { height: 32px; }
 .segmented--sm label { padding: 0 var(--space-3); font-size: var(--font-size-xs); }
 .cm-vacio { display: grid; place-items: center; height: 100%; color: var(--text-tertiary); font-size: var(--font-size-sm); text-align: center; }
@@ -159,11 +165,29 @@
 /* --- 3. Cumplimiento en fecha de compromiso --- */
 .cm-hero { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
 .cm-hero__label { font-size: var(--font-size-base); line-height: 1.5; font-weight: var(--font-weight-bold); color: var(--text-primary); }
-.cm-hero__value { font-size: 48px; line-height: 1.2; font-weight: var(--font-weight-bold); letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.cm-hero__subs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding-top: var(--space-4); border-top: 1px solid var(--border-strong); }
-.cm-hero__sub + .cm-hero__sub { padding-left: var(--space-4); border-left: 1px solid var(--border-strong); }
-.cm-hero__sub dt { font-size: var(--font-size-xs); line-height: 1.33; color: var(--text-primary); }
-.cm-hero__sub dd { margin: 0; padding-top: var(--space-1); font-size: var(--font-size-2xl); line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+/* Cumplimiento de agenda */
+.cm-agenda { display: flex; flex-direction: column; gap: var(--space-1); }
+.cm-agenda__k { font-size: var(--font-size-xs); line-height: 1.33; color: var(--text-primary); }
+.cm-agenda__fila { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.cm-agenda__v { font-size: 48px; line-height: 1.2; font-weight: var(--font-weight-bold); letter-spacing: -0.02em; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cm-agenda__datos { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.cm-dato {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: 32px; padding: 0 var(--space-3);
+  border-radius: var(--radius-pill); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); white-space: nowrap;
+}
+.cm-dato b { font-size: var(--font-size-base); font-weight: 900; font-variant-numeric: tabular-nums; }
+.cm-dato .ic { width: 16px; height: 16px; }
+.cm-dato--esp  { background: var(--blue-support-200); color: var(--blue-support-900); }
+.cm-dato--adic { background: var(--support-200); color: var(--support-950); } /* violeta, como "Adicionadas" en Estado Agendas */
+/* Cumplimiento SLA */
+.cm-sla { display: flex; margin: 0; }
+.cm-sla__dato + .cm-sla__dato { margin-left: var(--space-4); padding-left: var(--space-4); border-left: 1px solid var(--border-strong); }
+.cm-sla__dato dt { font-size: var(--font-size-sm); line-height: 1.43; color: var(--text-primary); }
+.cm-sla__dato dt b { font-weight: var(--font-weight-bold); }
+.cm-sla__dato dd { margin: 0; padding-top: var(--space-1); font-size: var(--font-size-2xl); line-height: 1.2; font-weight: var(--font-weight-bold); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.cm-sla__dato dd.is-ok   { color: var(--success-700); }
+.cm-sla__dato dd.is-warn { color: var(--warning-700); }
+.cm-sla__dato dd.is-err  { color: var(--error-700); }
 .cm-hero__alertas { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .cm-alerta {
   display: inline-flex; align-items: center; gap: var(--space-2); height: 32px; padding: 0 var(--space-3);

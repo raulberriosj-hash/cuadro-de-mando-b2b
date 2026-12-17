@@ -10,18 +10,18 @@ Abre `cuadro-de-mando.html` en el navegador. Necesita conexión a internet para 
 
 1. **Control de automatización:** éxito de la sincronización con Tigo, sincronizadas, pendientes, errores de carga y última actualización.
 2. **Gestión de agendas:** solicitudes por estado, tiempo de gestión (solicitud → agendamiento → ejecución) y planificadas, ejecutadas y adicionadas.
-3. **Cumplimiento:** cumplimiento en fecha de compromiso, agenda específica, SLA de 2 y 4 días hábiles, alertas y evolución diaria, semanal o mensual.
-4. **Dónde y por qué se incumple:** cumplimiento por proyecto, región, zona o tipo de trabajo, y causas de incumplimiento. Ambas listas tienen buscador y paginación de 10 elementos.
+3. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; y evolución diaria, semanal o mensual del volumen y la agenda específica. Los porcentajes de cumplimiento tienen un tope de 100 %.
+4. **Dónde y por qué se incumple:** cumplimiento por proyecto (por código CHI-), región, zona o tipo de trabajo, y causas de incumplimiento. Ambas listas tienen buscador y paginación de 10 elementos.
 
 Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan todo el tablero.
 
 ## Datos
 
-Todos los datos son simulados: se generan con una semilla fija en `js/cuadro.js` a partir de los catálogos de `js/data.js`, con fechas relativas a hoy.
+Todos los datos son simulados: se generan con una semilla fija en `js/cuadro.js` a partir de los catálogos de `js/data.js`, con fechas relativas a hoy. A los 9 proyectos de la maqueta se suman proyectos ficticios con el mismo formato de código, hasta completar 60.
 
 ## Simulador de estados (temporal)
 
-El botón **Simular estado** (abajo a la derecha) muestra el tablero en otros escenarios: operación óptima, en riesgo, crítico, integración con fallas, alta demanda y sin datos. También se puede abrir un escenario directo con `?escenario=critico` (u otro id).
+El botón **Simular estado** (abajo a la derecha) muestra el tablero en otros escenarios: operación óptima, en riesgo, crítico, integración con fallas, compromiso cubierto con adicionales, alta demanda y sin datos. También se puede abrir un escenario directo con `?escenario=critico` (u otro id).
 
 Para quitarlo, borra `js/simulador.js` y su `<script>` en `cuadro-de-mando.html`.
 
