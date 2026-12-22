@@ -13,7 +13,11 @@ Abre `cuadro-de-mando.html` en el navegador. Necesita conexión a internet para 
 3. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; y evolución diaria, semanal o mensual del volumen y la agenda específica. Los porcentajes de cumplimiento tienen un tope de 100 %.
 4. **Dónde y por qué se incumple:** cumplimiento por proyecto (por código CHI-), región, zona o tipo de trabajo, y causas de incumplimiento. Ambas listas tienen buscador y paginación de 10 elementos.
 
-Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan todo el tablero.
+Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan el tablero; la evolución del cumplimiento mantiene su propio rango de fechas. Los indicadores principales muestran el cambio frente al período anterior.
+
+Al presionar un indicador se abre un detalle con sus proyectos y, al elegir uno, sus agendas. En los indicadores de porcentaje solo aparecen los proyectos que están bajo el 100 %.
+
+La meta de SLA de 95 % es un supuesto del prototipo (`META_SLA` en `js/cuadro.js`), por confirmar con negocio.
 
 ## Datos
 
@@ -33,7 +37,7 @@ css/app.css                   Estilos base de la plataforma (sidebar, tarjetas, 
 css/cuadro.css                Estilos del cuadro de mando
 inelcom-design-system/        Tokens del sistema de diseño Inelcom
 js/data.js                    Catálogos simulados (proyectos, accesos, feriados)
-js/cuadro.js                  Indicadores, gráficos, filtros, buscador y paginación
+js/cuadro.js                  Indicadores, gráficos, filtros y detalle por proyecto
 js/simulador.js               Simulador de estados (temporal)
 assets/img/                   Logo e íconos
 ```

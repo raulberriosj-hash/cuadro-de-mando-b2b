@@ -30,6 +30,7 @@
   /* --- Estilos del panel (con los tokens del design system) --- */
   const estilo = document.createElement('style');
   estilo.textContent = `
+    .cm-page { padding-bottom: 88px; } /* el botón flotante no tapa el final de la página */
     .sim { position: fixed; right: var(--space-6); bottom: var(--space-6); z-index: 50; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-2); font-family: var(--font-sans); }
     .sim__boton { display: inline-flex; align-items: center; gap: var(--space-2); height: 40px; padding: 0 var(--space-4); border: 1px solid var(--blue-support-700);
       border-radius: var(--radius-pill); background: var(--blue-support-900); color: var(--text-inverse); font: inherit; font-size: var(--font-size-xs);

@@ -7,9 +7,10 @@
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=14">
+  <link rel="stylesheet" href="css/cuadro.css?v=42">
 </head>
-<body class="body-small">
+<body class="body-small cm-body">
+  <script>/* el menú aparece ya contraído o expandido, sin saltar al cargar */ try { if (localStorage.getItem('nexo-sb') !== '0') document.body.classList.add('sb-collapsed'); } catch (e) { document.body.classList.add('sb-collapsed'); }</script>
 
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
@@ -32,6 +33,7 @@
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
     <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
     <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
     <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
     <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
@@ -129,6 +131,7 @@
   <div class="app">
     <header class="topbar">
       <h1 class="topbar__title">Cuadro de mando · Agenda de red</h1>
+      <p class="cm-rango" id="cm-rango"></p>
     </header>
 
     <main id="main" class="page cm-page">
@@ -142,28 +145,32 @@
           <input type="radio" id="p-90" name="periodo" value="90"><label for="p-90">90 días</label>
         </fieldset>
         <span class="cm-filtros__sep" aria-hidden="true"></span>
-        <label class="cm-chip" for="f-proyecto">
+        <span class="cm-filtro"><label class="cm-chip" for="f-proyecto">
           <span class="cm-chip__k">Proyecto</span>
           <select id="f-proyecto" name="proyecto"><option value="">Todos</option></select>
           <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </label>
-        <label class="cm-chip" for="f-region">
+        </label><button type="button" class="cm-filtro__x" data-quitar="proyecto" aria-label="Quitar filtro de proyecto" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="cm-filtro"><label class="cm-chip" for="f-region">
           <span class="cm-chip__k">Región</span>
           <select id="f-region" name="region"><option value="">Todas</option></select>
           <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </label>
-        <label class="cm-chip" for="f-zona">
+        </label><button type="button" class="cm-filtro__x" data-quitar="region" aria-label="Quitar filtro de región" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="cm-filtro"><label class="cm-chip" for="f-zona">
           <span class="cm-chip__k">Zona</span>
           <select id="f-zona" name="zona"><option value="">Todas</option></select>
           <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </label>
-        <label class="cm-chip" for="f-tipo">
+        </label><button type="button" class="cm-filtro__x" data-quitar="zona" aria-label="Quitar filtro de zona" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        <span class="cm-filtro"><label class="cm-chip" for="f-tipo">
           <span class="cm-chip__k">Tipo de trabajo</span>
           <select id="f-tipo" name="tipo"><option value="">Todos</option></select>
           <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </label>
+        </label><button type="button" class="cm-filtro__x" data-quitar="tipo" aria-label="Quitar filtro de tipo de trabajo" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
         <button type="button" class="btn-link cm-filtros__limpiar" id="cm-limpiar" hidden>Limpiar filtros</button>
+        <p class="sr-only" id="cm-anuncio" role="status"></p>
       </form>
+
+      <!-- Aviso único cuando el período o los filtros no traen agendas -->
+      <section class="card cm-aviso" id="cm-aviso" hidden></section>
 
       <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con Tigo -->
       <section class="cm-sec cm-sec--junta" aria-labelledby="s-auto">
@@ -182,7 +189,7 @@
           </article>
           <article class="card cm-chart" aria-labelledby="t-plan">
             <header class="cm-chart__head">
-              <h3 class="cm-chart__title" id="t-plan">Estado Agendas</h3>
+              <div><h3 class="cm-chart__title" id="t-plan">Estado Agendas</h3><p class="cm-chart__sub" id="sub-plan"></p></div>
               <fieldset>
                 <legend class="sr-only">Agrupar estado de agendas</legend>
                 <div class="segmented segmented--sm">
@@ -207,7 +214,7 @@
           </div>
           <article class="card cm-chart" aria-labelledby="t-evol">
             <header class="cm-chart__head">
-              <h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3>
+              <div><h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3><p class="cm-chart__sub" id="sub-evol"></p></div>
               <fieldset>
                 <legend class="sr-only">Ver evolución</legend>
                 <div class="segmented segmented--sm">
@@ -227,7 +234,7 @@
         <div class="cm-row cm-row--detalle">
           <article class="card cm-chart cm-lista" aria-labelledby="t-dim">
             <header class="cm-chart__head">
-              <h3 class="cm-chart__title" id="t-dim">Cumplimiento por <span id="dim-nombre">proyecto</span></h3>
+              <div><h3 class="cm-chart__title" id="t-dim">Cumplimiento por <span id="dim-nombre">proyecto</span></h3><p class="cm-chart__sub" id="sub-dim"></p></div>
               <fieldset>
                 <legend class="sr-only">Ver cumplimiento por</legend>
                 <div class="segmented segmented--sm">
@@ -251,7 +258,7 @@
           </article>
           <article class="card cm-chart cm-lista" aria-labelledby="t-causas">
             <header class="cm-chart__head">
-              <h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3>
+              <div><h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3><p class="cm-chart__sub">Agendas por causa, de más a menos</p></div>
             </header>
             <div class="search cm-lista__buscar">
               <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
@@ -270,13 +277,47 @@
     </main>
   </div>
 
+  <!-- Detalle de un indicador: proyectos y agendas (js/cuadro.js, sección 8) -->
+  <dialog class="dialog cm-det" id="dlg-detalle" aria-labelledby="det-titulo">
+    <div class="cm-det__caja">
+      <header class="dialog__head">
+        <div>
+          <h2 class="cm-det__titulo" id="det-titulo"></h2>
+          <p class="meta" id="det-ctx"></p>
+        </div>
+        <button type="button" class="cm-det__btn" data-cerrar aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      </header>
+      <div class="cm-det__resumen">
+        <p class="cm-det__valor" id="det-valor"></p>
+        <p class="cm-det__desc" id="det-desc"></p>
+      </div>
+      <div class="cm-det__barra">
+        <button type="button" class="btn btn--secondary btn--sm" id="det-volver" hidden><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a proyectos</button>
+        <div class="cm-det__unico" id="det-unico" hidden></div>
+        <div class="search cm-det__buscar">
+          <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+          <label class="sr-only" for="det-q">Buscar en el detalle</label>
+          <input id="det-q" type="search" class="input" autocomplete="off">
+        </div>
+      </div>
+      <div class="cm-det__tabla-caja" id="det-tabla" tabindex="0" role="region" aria-labelledby="det-titulo"></div>
+      <footer class="cm-lista__pie cm-det__pie">
+        <p id="det-pie" aria-live="polite"></p>
+        <nav class="pager" id="det-pager" aria-label="Páginas del detalle">
+          <button type="button" class="btn btn--secondary btn--sm" id="det-ant"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</button>
+          <button type="button" class="btn btn--secondary btn--sm" id="det-sig">Siguiente<svg class="ic" aria-hidden="true"><use href="#i-chevron-right"/></svg></button>
+        </nav>
+      </footer>
+    </div>
+  </dialog>
+
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=21"></script>
+  <script src="js/cuadro.js?v=42"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
-  <script src="js/simulador.js?v=6"></script>
+  <script src="js/simulador.js?v=7"></script>
 </body>
 </html>
