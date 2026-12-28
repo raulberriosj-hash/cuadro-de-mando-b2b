@@ -10,14 +10,14 @@ Abre `cuadro-de-mando.html` en el navegador. Necesita conexión a internet para 
 
 La barra superior lleva a cada sección y marca en cuál se está.
 
-1. **Control de automatización:** éxito de la sincronización con Tigo, sincronizadas, pendientes, errores de carga y última actualización.
+1. **Control de automatización:** éxito de la sincronización con el Centro de operaciones, sincronizadas, pendientes, errores de carga y última actualización.
 2. **Arrastre de agendas:** accesos arrastrados al inicio de cada día y cuánto cambian de un día a otro, junto a las agendas nuevas, las de continuidad o retoma y las habilitaciones.
 3. **Gestión de agendas:** solicitudes por estado, tiempo de gestión (solicitud → agendamiento → ejecución) y planificadas, ejecutadas y adicionadas.
 4. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; evolución diaria, semanal o mensual; cumplimiento por proyecto, región, zona o tipo de trabajo, y causas de incumplimiento. Los porcentajes tienen un tope de 100 %.
 5. **Resultados de visitas:** visitas de cada día por rol o por resultado, y resumen de resultados.
 6. **Clústeres y accesos:** agendas por clúster (C1 a C8, con alerta si hay agendas en C5 a C8), bandeja de arrastre y ranking de accesos con más visitas, con buscador y exportación.
 
-Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan el tablero; la evolución del cumplimiento mantiene su propio rango de fechas. Los indicadores principales muestran el cambio frente al período anterior.
+Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan el tablero; la evolución del cumplimiento mantiene su propio rango, que se elige en su selector. El filtro de proyecto tiene buscador por código o cliente y, al bajar, los filtros aplicados quedan a la vista bajo la barra. Los indicadores principales muestran el cambio frente al período anterior.
 
 Al presionar un indicador se abre un detalle con sus proyectos y, al elegir uno, sus agendas. En los indicadores de porcentaje solo aparecen los proyectos que están bajo el 100 %.
 
@@ -25,7 +25,7 @@ La meta de SLA de 95 % es un supuesto del prototipo (`META_SLA` en `js/cuadro.js
 
 ## Datos
 
-Todos los datos son simulados: se generan con una semilla fija en `js/cuadro.js` a partir de los catálogos de `js/data.js`, con fechas relativas a hoy. A los 9 proyectos de la maqueta se suman proyectos ficticios con el mismo formato de código, hasta completar 60.
+Todos los datos son simulados: se generan con una semilla fija en `js/cuadro.js` a partir de los catálogos de `js/data.js`, con fechas relativas a hoy. A los 9 proyectos de la maqueta se suman proyectos ficticios con el mismo formato de código, hasta completar 277.
 
 ## Simulador de estados (temporal)
 

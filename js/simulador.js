@@ -18,7 +18,7 @@
       p: { mAtraso: 1.4, atraso: .1, deriva: .14, reag: .115, syncErr: .05, syncPend: .55 } },
     { id: 'critico', nombre: 'Crítico', hint: 'Muchas vencidas, atrasos y errores de carga',
       p: { mAtraso: 2, atraso: .26, deriva: .3, cancel: .05, susp: .07, reag: .13, syncErr: .13, syncErrHoy: .3, syncPend: .75, fuera: .1 } },
-    { id: 'integracion', nombre: 'Integración con fallas', hint: 'Operación normal, pero Tigo no sincroniza bien',
+    { id: 'integracion', nombre: 'Integración con fallas', hint: 'Operación normal, pero el Centro de operaciones no sincroniza bien',
       p: { syncErr: .16, syncErrHoy: .45, syncPend: .9 }, ultima: '07:40' },
     { id: 'adicionales', nombre: 'Compromiso cubierto con adicionales', hint: 'Lo que falta cada día se completa con agendas agregadas el mismo día',
       p: { vol: .75, relleno: 1 } },

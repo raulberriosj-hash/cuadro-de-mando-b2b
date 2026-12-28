@@ -142,7 +142,7 @@
   const ERRORES_CARGA = [
     'Zona: utilizar ZONA 1, ZONA 2, etc.',
     'Teléfono: obligatorio. Usa 9 dígitos o +56 y 9 dígitos.',
-    'Código de acceso no existe en Tigo.',
+    'Código de acceso no existe en el Centro de operaciones.',
     'Correo de contacto con formato inválido.',
     'Fecha agendada cae en feriado.',
     'El acceso ya tiene una agenda vigente.'
@@ -159,7 +159,7 @@
     atraso: 0,         // atraso extra parejo
     deriva: 0,         // atraso extra que crece hacia hoy (empeora la tendencia)
     cancel: .028, susp: .038, reag: .09,    // probabilidad de cada desenlace
-    syncErr: .032, syncErrHoy: .08, syncPend: .45, // sincronización con Tigo
+    syncErr: .032, syncErrHoy: .08, syncPend: .45, // sincronización con el Centro de operaciones
     adic: .03,         // agendas adicionales del día (creadas y ejecutadas el mismo día), sobre el volumen diario
     relleno: 0,        // parte de lo que falta para el compromiso diario que se cubre con adicionales
     fuera: .02,        // accesos (de los de plazo largo) en un clúster que no debería usarse, C5 a C8
@@ -205,7 +205,7 @@
       a.fecha = a.ag + wpick([[1, .2], [2, .3], [3, .25], [4, .15], [5, .1]]);
       a.comp = a.fecha + DIAS_SLA[a.cluster];
 
-      // Sincronización con Tigo
+      // Sincronización con el Centro de operaciones
       if (a.ag === H) a.sync = rnd() < P.syncPend ? 'pendiente' : rnd() < P.syncErrHoy ? 'error' : 'ok';
       else a.sync = rnd() < P.syncErr ? 'error' : 'ok';
       if (a.sync === 'error') a.error = pick(ERRORES_CARGA);
@@ -487,7 +487,7 @@
   // Botón que cubre todo el indicador y abre su modal de detalle (ver la sección 8)
   const ver = (clave, etiqueta) => `<button type="button" class="cm-ver" data-detalle="${clave}" aria-haspopup="dialog" aria-label="Ver proyectos de ${etiqueta}"></button>`;
 
-  // 1. Control de automatización con Tigo
+  // 1. Control de automatización con el Centro de operaciones
   function renderAuto(c) {
     const s = c.sync;
     // l: nombre corto a la vista; completo: el del indicador, para el detalle y los lectores de pantalla
@@ -726,7 +726,9 @@
 
   // Evolución del volumen de compromiso y de la agenda específica
   function gEvolucion(c) {
-    const cs = cortes(st.gran).filter(k => k.r[1] >= PRIMERO);
+    const conDatos = g => cortes(g).filter(k => k.r[1] >= PRIMERO), cs = conDatos(st.gran), nSem = conDatos('semana').length, nMes = conDatos('mes').length;
+    $('label[for="g-semana"]').textContent = `${nSem} ${plural(nSem, 'semana', 'semanas')}`;
+    $('label[for="g-mes"]').textContent = `${nMes} ${plural(nMes, 'mes', 'meses')}`;
     if (!c.lista.length) return sinDatos('ch-evol', 'Sin agendas para mostrar');
     const vals = cs.map(k => compromiso(c.lista, k.r));
     const red = v => v == null ? null : +v.toFixed(1);
@@ -828,16 +830,20 @@
   }
 
   // Barra de cada grupo: sin cumplir + cumplidas, con "cumplidas de total" en la punta
+  const pctCorto = x => x.ok === x.n ? 100 : x.ok ? Math.min(99, Math.max(1, Math.round(x.ok / x.n * 100))) : 0; // 100% solo si se cumplieron todas
   const cumplidasDe = x => `${fmtN(x.ok)} de ${fmtN(x.n)}`;
   function apiladas(data, max) {
+    const conPct = $('#ch-dim').clientWidth >= 360; // en el teléfono el porcentaje queda en el detalle flotante: las barras necesitan ese ancho
+    const anchoPunta = x => anchoTexto(cumplidasDe(x)) * 1.1 + (conPct ? 6 + anchoTexto(pctCorto(x) + '%') : 0);
     const abrir = { events: { click: function () { abrirDetalle('dimension:' + this.name); } } };
     const serie = (name, color, y) => ({ name, color, data: data.map(x => ({ name: x.name, y: y(x) })), point: abrir });
     return {
-      derecha: Math.ceil(Math.max(...data.map(x => anchoTexto(cumplidasDe(x)))) * 1.1) + 10,
+      derecha: Math.ceil(Math.max(...data.map(anchoPunta))) + 10,
       eventos: { render: function () { // la etiqueta va en la punta de cada barra, también en la más larga
         if (this.cmPuntas) this.cmPuntas.destroy();
         const g = this.cmPuntas = this.renderer.g('puntas').attr({ zIndex: 6 }).add();
         data.forEach((x, i) => this.renderer.text(cumplidasDe(x), this.yAxis[0].toPixels(x.n) + 6, this.xAxis[0].toPixels(i) + 4).css({ color: C.t1, fontSize: '12px', fontWeight: '700' }).add(g));
+        if (conPct) data.forEach((x, i) => this.renderer.text(pctCorto(x) + '%', this.yAxis[0].toPixels(x.n) + 12 + anchoTexto(cumplidasDe(x)) * 1.1, this.xAxis[0].toPixels(i) + 4).css({ color: C.t2, fontSize: '12px' }).add(g));
       } },
       yAxis: { labels: { enabled: false }, gridLineWidth: 0, min: 0, max, endOnTick: false, reversedStacks: false },
       tooltip: { shared: true, formatter: function () { const x = data[this.points[0].point.index]; return x ? tt(x.name, fila(C.alerta, 'Sin cumplir', fmtN(x.y)) + fila(C.s2, 'Cumplidas', fmtN(x.ok)) + fila('transparent', 'Cumplimiento', fmtP(pct(x.ok, x.n)))) : false; } },
@@ -854,7 +860,7 @@
       const g = grupos[d.etiq(a)] || (grupos[d.etiq(a)] = { n: 0, ok: 0 });
       g.n++; if (ejecutadaATiempo(a)) g.ok++;
     });
-    // Primero donde hay más agendas sin cumplir. Con pocas agendas por proyecto, "0 de 9" dice más que un porcentaje
+    // Primero donde hay más agendas sin cumplir
     const todos = Object.entries(grupos).map(([name, g]) => ({ name, n: g.n, ok: g.ok, y: g.n - g.ok })).sort((x, y) => y.y - x.y || y.n - x.n || x.name.localeCompare(y.name, 'es', { numeric: true }));
     leyenda('dim', todos.length ? [['Sin cumplir', '--warning-500'], ['Cumplidas', '--cm-serie-2']] : []);
     pintarLista('dim', todos, fmtN, 'Agendas', Math.max(1, ...todos.map(x => x.n)), d.unidad, apiladas);
@@ -907,11 +913,11 @@
     const enFecha = l.filter(a => en(a.fecha, r) && a.fecha < H && a.estado !== 'cancelada');
     const cumplen = ['Cumple', 'No cumple'];
     switch (k) {
-      case 'sync-exito': return { titulo: 'Éxito de la automatización', valor: fmtP(pct(c.sync.ok, c.sync.ok + c.sync.err)), desc: 'Agendas que se cargaron sin errores en Tigo, sobre el total procesado.',
+      case 'sync-exito': return { titulo: 'Éxito de la automatización', valor: fmtP(pct(c.sync.ok, c.sync.ok + c.sync.err)), desc: 'Agendas que se cargaron sin errores en el Centro de operaciones, sobre el total procesado.',
         tipo: 'razon', lista: cargadas, ok: a => a.sync === 'ok', resultado: ['Sincronizada', 'Con error'], cab: ['Sincronizadas', 'Procesadas', 'Éxito'], cols: ['agendada', 'error', 'resultado'] };
-      case 'sync-ok': return { titulo: 'Agendas sincronizadas', valor: fmtN(c.sync.ok), desc: 'Agendas cargadas correctamente en Tigo.', tipo: 'conteo', lista: cargadas.filter(a => a.sync === 'ok'), cols: ['agendada', 'visita', 'estado'] };
-      case 'sync-pend': return { titulo: 'Pendientes de sincronización', valor: fmtN(c.sync.pend), desc: 'Agendas que todavía no se cargan en Tigo.', periodo: alDia(), tipo: 'conteo', lista: l.filter(a => a.sync === 'pendiente'), cols: ['agendada', 'visita', 'estado'] };
-      case 'sync-err': return { titulo: 'Agendas con errores de carga', valor: fmtN(c.sync.err), desc: 'Agendas que Tigo rechazó y hay que corregir.', tipo: 'conteo', lista: cargadas.filter(a => a.sync === 'error'), cols: ['agendada', 'error', 'estado'] };
+      case 'sync-ok': return { titulo: 'Agendas sincronizadas', valor: fmtN(c.sync.ok), desc: 'Agendas cargadas correctamente en el Centro de operaciones.', tipo: 'conteo', lista: cargadas.filter(a => a.sync === 'ok'), cols: ['agendada', 'visita', 'estado'] };
+      case 'sync-pend': return { titulo: 'Pendientes de sincronización', valor: fmtN(c.sync.pend), desc: 'Agendas que todavía no se cargan en el Centro de operaciones.', periodo: alDia(), tipo: 'conteo', lista: l.filter(a => a.sync === 'pendiente'), cols: ['agendada', 'visita', 'estado'] };
+      case 'sync-err': return { titulo: 'Agendas con errores de carga', valor: fmtN(c.sync.err), desc: 'Agendas que el Centro de operaciones rechazó y hay que corregir.', tipo: 'conteo', lista: cargadas.filter(a => a.sync === 'error'), cols: ['agendada', 'error', 'estado'] };
       case 'solicitudes': return { titulo: 'Solicitudes de agenda', valor: fmtN(c.gestion.total), desc: REAL ? 'Agendas con fecha en el período, en el estado en que están hoy.' : 'Solicitudes recibidas en el período, en el estado en que están hoy.', tipo: 'conteo', lista: c.solicitudes, cols: ['solicitud', 'visita', 'estado'] };
       case 'accesos': { // la agenda más reciente de cada acceso
         const ult = {}; c.solicitudes.forEach(a => { if (!ult[a.acceso] || a.id > ult[a.acceso].id) ult[a.acceso] = a; });
@@ -924,7 +930,7 @@
       }
       case 'cluster': {
         const [cl, gr] = x.split('|'), lista = c.solicitudes.filter(a => a.clus === cl && grupoCl(a) === gr);
-        return { titulo: `${cl}: agendas ${GRUPOS.find(g => g[0] === gr)[1].toLowerCase()}`, valor: fmtN(lista.length), desc: gr === 'sinestado' ? 'Agendas con error de carga: Tigo no confirma su estado.' : '', tipo: 'conteo', lista, cols: ['solicitud', 'visita', 'rol', 'estado'] };
+        return { titulo: `${cl}: agendas ${GRUPOS.find(g => g[0] === gr)[1].toLowerCase()}`, valor: fmtN(lista.length), desc: gr === 'sinestado' ? 'Agendas con error de carga: el Centro de operaciones no confirma su estado.' : '', tipo: 'conteo', lista, cols: ['solicitud', 'visita', 'rol', 'estado'] };
       }
       case 'cluster-alerta': {
         const lista = c.solicitudes.filter(fueraDeUso);
@@ -1235,7 +1241,7 @@
       : ['exitosa', 'pext', 'finalizado', 'continua', 'fallida', 'sinres', 'ejecucion', 'agendado'].filter(k => hay.has(k)).map(k => [RESULT[k][0], RESULT[k][1], a => a.res === k, RESULT[k][2]]);
     leyenda('res', series);
     if (!dias.some(d => g[d])) return sinDatos('ch-res', 'Sin visitas en el período');
-    const manana = dias.indexOf(H + 1), claros = ['--rol-idd', '--rol-e2e', '--res-pext', '--res-sinres', '--res-ejecucion', '--res-agendado'];
+    const manana = dias.indexOf(H + 1), claros = ['--rol-idd', '--rol-e2e', '--res-pext', '--res-sinres', '--res-agendado'];
     grafico('ch-res', {
       chart: { type: 'column', spacing: [8, 20, 0, 0], animation: false, events: { render: llamadas } }, legend: { enabled: false },
       xAxis: { categories: dias.map((d, i) => fmtFc(HAB[d]) + (i === manana ? '<br>Agendado' : '')), labels: { step: 1, autoRotation: false, style: { color: C.t2, textOverflow: 'none', whiteSpace: 'nowrap' } },
@@ -1307,7 +1313,7 @@
   const COL_ACC = ['cod', 'Acceso', 'cm-t__acc', f => f.x.cod], COL_CL = ['clus', 'Clúster', 'cm-t__cl', f => f.x.clus];
   const TABLAS = {
     band: { q: '', pag: 1, col: 'agendas', asc: false, clus: '', filas: [], archivo: 'bandeja-de-arrastre', nada: 'No hay accesos sobre el umbral',
-      cols: [COL_ACC, ['proy', 'Proyecto', 'cm-t__proy', f => f.p.codigo], COL_CL, ['agendas', 'Agendas', 'is-num', f => f.n], ['sobre', 'Sobre umbral', 'is-num', f => f.n - UMBRAL[f.x.clus] + 1], ...RESPONSABLES] },
+      cols: [COL_ACC, ['proy', 'Proyecto', 'cm-t__proy', f => f.p.codigo], COL_CL, ['agendas', 'Agendas', 'is-num', f => f.n], ['sobre', 'Sobre umbral', 'is-num', f => f.n - UMBRAL[f.x.clus]], ...RESPONSABLES] },
     rank: { q: '', pag: 1, col: 'puesto', asc: true, clus: '', filas: [], archivo: 'ranking-de-accesos', nada: 'No hay accesos activos',
       cols: [['puesto', '#', 'cm-t__pos', f => f.puesto], COL_ACC, ['proy', 'Proyecto', 'cm-t__proy', f => f.p.codigo], COL_CL, ['visitas', 'Visitas', 'is-num', f => f.n], ['dias', 'Días desde primera visita', 'is-num', f => f.dias, 'Primera visita'], ...RESPONSABLES] }
   };
@@ -1346,7 +1352,7 @@
       puesto: f => `<span class="cm-puesto${f.puesto <= 3 ? ' is-top' : ''}">${f.puesto}</span>`,
       clus: f => `<span class="cm-clus">${f.x.clus}</span>`,
       agendas: f => `<b>${fmtN(f.n)}</b>`, visitas: f => `<b>${fmtN(f.n)}</b>`,
-      sobre: f => `<span class="cm-sobre">+${f.n - UMBRAL[f.x.clus] + 1}</span>`,
+      sobre: f => { const n = f.n - UMBRAL[f.x.clus]; return n ? `<span class="cm-sobre">+${n}</span>` : '<span class="cm-sobre is-cero">0</span>'; },
       dias: f => f.dias ? `hace <b>${fmtN(f.dias)}</b> ${plural(f.dias, 'día', 'días')}` : 'hoy'
     };
     const celda = (f, [k, t, cls, val, corto]) => k === 'cod' ? `<td class="${cls}"><button type="button" class="cm-det__link cell-id" aria-haspopup="dialog" aria-label="Ver las visitas del acceso ${f.x.cod}">@${f.x.cod}</button></td>`
@@ -1448,9 +1454,11 @@
     const c = calcular();
     $('#cm-limpiar').hidden = ![st.proyecto, st.region, st.zona, st.tipo].some(Boolean);
     FILTROS.forEach(k => {
-      $('#f-' + k).closest('.cm-chip').classList.toggle('is-activo', !!st[k]);
+      $('.cm-chip', $('#f-' + k).closest('.cm-filtro')).classList.toggle('is-activo', !!st[k]);
       $(`[data-quitar="${k}"]`).hidden = !st[k];
     });
+    $('#val-proy').textContent = form.elements.proyecto.selectedOptions[0].textContent;
+    verActivos();
     $('#cm-anuncio').textContent = `${fmtN(c.gestion.total)} solicitudes en los últimos ${st.periodo} días`;
     renderAviso(c);
     renderAuto(c); renderGestion(c); renderTiempos(c); renderHero(c);
@@ -1481,15 +1489,88 @@
     st[k] = ''; form.elements[k].value = '';
     reiniciar();
     render();
-    form.elements[k].focus();
+    enfocar(k);
   });
+  const enfocar = k => (k === 'proyecto' ? $('#btn-proy') : form.elements[k]).focus();
+
+  /* --- Filtros aplicados: al bajar aparecen bajo la barra, solo si hay alguno --- */
+  function verActivos() {
+    const caja = $('#cm-activos'), puestos = FILTROS.filter(k => st[k]);
+    const ver = puestos.length > 0 && form.getBoundingClientRect().bottom <= $('#main').getBoundingClientRect().top;
+    const clave = puestos.map(k => k + st[k]).join('|');
+    if (caja.dataset.clave !== clave) {
+      caja.dataset.clave = clave;
+      caja.innerHTML = `<span class="cm-activos__k" aria-hidden="true">${icon('filter')}</span>` + puestos.map(k => {
+        const t = form.elements[k].selectedOptions[0].textContent;
+        return `<button type="button" class="cm-activo" data-activo="${k}" aria-label="Quitar filtro ${esc(t)}">${esc(t)}${icon('x')}</button>`;
+      }).join('') + (puestos.length > 1 ? '<button type="button" class="btn-link" data-activo="todos">Limpiar</button>' : '');
+    }
+    caja.hidden = !ver;
+    $('#cm-topbar').classList.toggle('con-activos', ver);
+  }
+  $('#cm-activos').addEventListener('click', e => {
+    const b = e.target.closest('[data-activo]'); if (!b) return;
+    (b.dataset.activo === 'todos' ? FILTROS : [b.dataset.activo]).forEach(k => { st[k] = ''; form.elements[k].value = ''; });
+    reiniciar();
+    render();
+    ($('.cm-activo') || $('#cm-nav a[aria-current]')).focus({ preventScroll: true });
+  });
+  $('#main').addEventListener('scroll', verActivos, { passive: true });
+
+  /* --- Filtro Proyecto: lista con buscador por código o cliente --- */
+  const pop = $('#pop-proy'), btnProy = $('#btn-proy'), qProy = $('#q-proy'), listaProy = $('#lista-proy');
+  let marcada = 0;
+  function pintarProyectos() {
+    const q = sinTilde(qProy.value.trim());
+    const op = (id, cod, cli) => `<li role="option" id="op-${id || 'todos'}" data-id="${id}" aria-selected="${st.proyecto === id}"><b>${esc(cod)}</b>${cli ? `<span>${esc(cli)}</span>` : ''}</li>`;
+    const hallados = PROYECTOS.filter(p => !q || sinTilde(p.codigo + ' ' + p.razonSocial).includes(q));
+    listaProy.innerHTML = (q ? '' : op('', 'Todos')) + hallados.map(p => op(p.id, p.codigo, p.razonSocial)).join('')
+      || `<li class="cm-combo__nada">Sin resultados para “${esc(qProy.value.trim())}”</li>`;
+    marcarOpcion(q ? 0 : Math.max(0, $$('[role="option"]', listaProy).findIndex(o => o.dataset.id === st.proyecto)));
+  }
+  function marcarOpcion(i) {
+    const ops = $$('[role="option"]', listaProy);
+    ops.forEach(o => o.classList.remove('is-marcada'));
+    if (!ops.length) { qProy.removeAttribute('aria-activedescendant'); return; }
+    marcada = Math.min(ops.length - 1, Math.max(0, i));
+    const o = ops[marcada];
+    o.classList.add('is-marcada');
+    qProy.setAttribute('aria-activedescendant', o.id);
+    // solo se desliza la lista, no la página
+    if (o.offsetTop < listaProy.scrollTop) listaProy.scrollTop = o.offsetTop;
+    else if (o.offsetTop + o.offsetHeight > listaProy.scrollTop + listaProy.clientHeight) listaProy.scrollTop = o.offsetTop + o.offsetHeight - listaProy.clientHeight;
+  }
+  function abrirProy(si, foco) {
+    if (pop.hidden === !si) return;
+    pop.hidden = !si; btnProy.setAttribute('aria-expanded', String(si));
+    if (si) { qProy.value = ''; pintarProyectos(); qProy.focus({ preventScroll: true }); } else if (foco) btnProy.focus({ preventScroll: true });
+  }
+  function elegirProy(o) {
+    if (!o) return;
+    form.elements.proyecto.value = o.dataset.id;
+    abrirProy(false, true);
+    form.elements.proyecto.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  btnProy.addEventListener('mousedown', e => { if (!pop.hidden) e.preventDefault(); }); // en Safari, si no, se cierra y se vuelve a abrir
+  btnProy.addEventListener('click', () => abrirProy(pop.hidden, true));
+  qProy.addEventListener('input', pintarProyectos);
+  qProy.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); marcarOpcion(marcada + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Enter') { e.preventDefault(); elegirProy($('.is-marcada', listaProy)); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); abrirProy(false, true); }
+  });
+  listaProy.addEventListener('mousedown', e => e.preventDefault()); // el foco sigue en el buscador
+  listaProy.addEventListener('click', e => elegirProy(e.target.closest('[role="option"]')));
+  $('#cmb-proy').addEventListener('focusout', e => { if (!e.currentTarget.contains(e.relatedTarget)) abrirProy(false); });
+  document.addEventListener('pointerdown', e => { if (!e.target.closest('#cmb-proy')) abrirProy(false); });
+
   // El encabezado se separa con una sombra solo cuando hay contenido debajo
   $('#main').addEventListener('scroll', e => $('#cm-topbar').classList.toggle('is-fija', e.target.scrollTop > 16), { passive: true });
   /* --- Navegación por secciones: lleva a cada una y marca en cuál se está --- */
   const pag = $('#main'), nav = $('#cm-nav'), saltos = [...nav.querySelectorAll('a')];
   // De los títulos de sección se salta a la sección; de los de tarjeta, a la tarjeta
   const destino = a => { const t = $(a.getAttribute('href')); return t.closest('.card') || t.closest('.cm-sec'); };
-  const tapa = () => pag.getBoundingClientRect().top;
+  const tapa = () => pag.getBoundingClientRect().top + (FILTROS.some(k => st[k]) ? 40 : 0); // más la fila de filtros aplicados
   let saltando = 0;
   function marcar(a) {
     if (a.hasAttribute('aria-current')) return;
@@ -1520,7 +1601,7 @@
     ['proyecto', 'region', 'zona', 'tipo'].forEach(k => { st[k] = ''; form.elements[k].value = ''; });
     reiniciar();
     render();
-    form.elements.proyecto.focus();
+    enfocar('proyecto');
   });
   $$('input[name="gran"]').forEach(i => i.addEventListener('change', () => { st.gran = i.value; gEvolucion(calcular()); }));
   $$('input[name="granPlan"]').forEach(i => i.addEventListener('change', () => { st.granPlan = i.value; gPlan(calcular()); }));

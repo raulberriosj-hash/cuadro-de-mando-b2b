@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=71">
+  <link rel="stylesheet" href="css/cuadro.css?v=74">
 </head>
 <body class="body-small cm-body">
   <script>/* el menú aparece ya contraído o expandido, sin saltar al cargar */ try { if (localStorage.getItem('nexo-sb') !== '0') document.body.classList.add('sb-collapsed'); } catch (e) { document.body.classList.add('sb-collapsed'); }</script>
@@ -142,6 +142,7 @@
         <a href="#t-band"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Bandeja</a>
         <a href="#t-rank"><svg class="ic" aria-hidden="true"><use href="#i-orden"/></svg>Ranking</a>
       </nav>
+      <div class="cm-activos" id="cm-activos" role="group" aria-label="Filtros aplicados" hidden></div>
     </header>
 
     <main id="main" class="page cm-page">
@@ -155,11 +156,17 @@
           <input type="radio" id="p-90" name="periodo" value="90"><label for="p-90">90 días</label>
         </fieldset>
         <span class="cm-filtros__sep" aria-hidden="true"></span>
-        <span class="cm-filtro"><label class="cm-chip" for="f-proyecto">
-          <span class="cm-chip__k">Proyecto</span>
-          <select id="f-proyecto" name="proyecto"><option value="">Todos</option></select>
+        <span class="cm-filtro" id="cmb-proy"><button type="button" class="cm-chip" id="btn-proy" aria-haspopup="dialog" aria-expanded="false" aria-controls="pop-proy">
+          <span class="cm-chip__k">Proyecto</span><span class="cm-chip__v" id="val-proy">Todos</span>
           <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
-        </label><button type="button" class="cm-filtro__x" data-quitar="proyecto" aria-label="Quitar filtro de proyecto" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button></span>
+        </button><select id="f-proyecto" name="proyecto" hidden><option value="">Todos</option></select><button type="button" class="cm-filtro__x" data-quitar="proyecto" aria-label="Quitar filtro de proyecto" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+          <div class="cm-combo" id="pop-proy" role="dialog" aria-label="Elegir proyecto" hidden>
+            <div class="search">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <input type="search" class="input" id="q-proy" role="combobox" aria-expanded="true" aria-controls="lista-proy" aria-autocomplete="list" aria-label="Buscar proyecto por código o cliente" placeholder="Buscar código o cliente" autocomplete="off">
+            </div>
+            <ul class="cm-combo__lista" id="lista-proy" role="listbox" aria-label="Proyectos"></ul>
+          </div></span>
         <span class="cm-filtro"><label class="cm-chip" for="f-region">
           <span class="cm-chip__k">Región</span>
           <select id="f-region" name="region"><option value="">Todas</option></select>
@@ -185,7 +192,7 @@
       <!-- Alerta: agendas en clústeres que no deberían tener (C5 a C8) -->
       <section class="card cm-aviso cm-aviso--alerta" id="cm-alerta-cl" role="alert" hidden></section>
 
-      <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con Tigo -->
+      <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con el Centro de operaciones -->
       <section class="card cm-auto" aria-labelledby="s-auto">
         <h2 class="cm-auto__titulo" id="s-auto"><img src="assets/img/cuadro/sec-robot.svg" alt="">Control de automatización</h2>
         <div id="auto"></div>
@@ -249,11 +256,11 @@
             <header class="cm-chart__head">
               <h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3>
               <fieldset>
-                <legend class="sr-only">Ver evolución</legend>
+                <legend class="sr-only">Período de la evolución</legend>
                 <div class="segmented segmented--sm">
-                  <input type="radio" id="g-dia" name="gran" value="dia"><label for="g-dia">Diaria</label>
-                  <input type="radio" id="g-semana" name="gran" value="semana" checked><label for="g-semana">Semanal</label>
-                  <input type="radio" id="g-mes" name="gran" value="mes"><label for="g-mes">Mensual</label>
+                  <input type="radio" id="g-dia" name="gran" value="dia"><label for="g-dia">30 días</label>
+                  <input type="radio" id="g-semana" name="gran" value="semana" checked><label for="g-semana">12 semanas</label>
+                  <input type="radio" id="g-mes" name="gran" value="mes"><label for="g-mes">6 meses</label>
                 </div>
               </fieldset>
             </header>
@@ -427,8 +434,8 @@
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=79"></script>
+  <script src="js/cuadro.js?v=81"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
-  <script src="js/simulador.js?v=11"></script>
+  <script src="js/simulador.js?v=12"></script>
 </body>
 </html>
