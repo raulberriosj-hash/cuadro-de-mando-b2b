@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=74">
+  <link rel="stylesheet" href="css/cuadro.css?v=91">
 </head>
 <body class="body-small cm-body">
   <script>/* el menú aparece ya contraído o expandido, sin saltar al cargar */ try { if (localStorage.getItem('nexo-sb') !== '0') document.body.classList.add('sb-collapsed'); } catch (e) { document.body.classList.add('sb-collapsed'); }</script>
@@ -200,7 +200,7 @@
 
       <!-- 2. ARRASTRE: de los gráficos más usados, por eso va arriba -->
       <section class="cm-sec cm-sec--junta" aria-labelledby="s-arrastre">
-        <h2 class="cm-sec__title" id="s-arrastre"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-repeat"/></svg></span>Arrastre de agendas</h2>
+        <div class="cm-titulo"><h2 class="cm-sec__title" id="s-arrastre"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-repeat"/></svg></span>Arrastre de agendas</h2><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div>
         <article class="card cm-chart" aria-labelledby="s-arrastre">
           <header class="cm-chart__head cm-arr__head">
             <div class="cm-arr__hoy" id="arr-hoy"></div>
@@ -299,12 +299,19 @@
           </article>
           <article class="card cm-chart cm-lista" aria-labelledby="t-causas">
             <header class="cm-chart__head">
-              <h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3>
+              <h3 class="cm-chart__title" id="t-causas">Proyectos sin cumplir</h3>
+              <fieldset>
+                <legend class="sr-only">Ver proyectos sin cumplir por</legend>
+                <div class="segmented segmented--sm">
+                  <input type="radio" id="pq-resp" name="porque" value="resp" checked><label for="pq-resp">Responsabilidad</label>
+                  <input type="radio" id="pq-causa" name="porque" value="causa"><label for="pq-causa">Causa</label>
+                </div>
+              </fieldset>
             </header>
             <div class="search cm-lista__buscar">
               <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
               <label class="sr-only" for="q-causas">Buscar</label>
-              <input id="q-causas" type="search" class="input" placeholder="Buscar causa" autocomplete="off">
+              <input id="q-causas" type="search" class="input" placeholder="Buscar responsabilidad" autocomplete="off">
             </div>
             <div class="cm-chart__plot cm-chart__plot--lista" id="ch-causas"></div>
             <footer class="cm-lista__pie">
@@ -320,7 +327,7 @@
         <h2 class="cm-sec__title" id="s-resultados"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-bar-chart"/></svg></span>Resultados de visitas</h2>
         <article class="card cm-chart" aria-labelledby="t-res">
           <header class="cm-chart__head">
-            <h3 class="cm-chart__title" id="t-res">Resultados por día</h3>
+            <div class="cm-titulo"><h3 class="cm-chart__title" id="t-res">Resultados por día</h3><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div>
             <div class="cm-chart__acc">
               <fieldset><legend class="sr-only">Separar por</legend>
                 <div class="segmented segmented--sm">
@@ -336,7 +343,7 @@
         </article>
         <article class="card cm-chart" aria-labelledby="t-sum">
           <header class="cm-chart__head">
-            <h3 class="cm-chart__title" id="t-sum">Resumen de resultados</h3>
+            <div class="cm-titulo"><h3 class="cm-chart__title" id="t-sum">Resumen de resultados</h3><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div>
           </header>
           <div id="ch-sum"></div>
         </article>
@@ -346,13 +353,13 @@
       <section class="cm-sec" aria-labelledby="s-accesos">
         <h2 class="cm-sec__title" id="s-accesos"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-list-checks"/></svg></span>Clústeres y accesos</h2>
         <article class="card cm-chart" aria-labelledby="t-cl">
-          <header class="cm-chart__head"><h3 class="cm-chart__title" id="t-cl">Agendas por clúster</h3></header>
+          <header class="cm-chart__head"><div class="cm-titulo"><h3 class="cm-chart__title" id="t-cl">Agendas por clúster</h3><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div></header>
           <ul class="cm-cl" id="cluster"></ul>
           <ul class="cm-ley" id="ley-cl"></ul>
         </article>
         <article class="card cm-chart cm-lista" aria-labelledby="t-band">
           <header class="cm-chart__head">
-            <h3 class="cm-chart__title" id="t-band">Bandeja de arrastre</h3>
+            <div class="cm-titulo"><h3 class="cm-chart__title" id="t-band">Bandeja de arrastre</h3><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div>
             <button type="button" class="btn btn--secondary btn--sm" id="exp-band"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Exportar a Excel</button>
           </header>
           <div class="cm-t__resumen" id="res-band"></div>
@@ -372,7 +379,7 @@
         </article>
         <article class="card cm-chart cm-lista" aria-labelledby="t-rank">
           <header class="cm-chart__head">
-            <h3 class="cm-chart__title" id="t-rank">Ranking de accesos activos con más visitas</h3>
+            <div class="cm-titulo"><h3 class="cm-chart__title" id="t-rank">Ranking de accesos activos con más visitas</h3><button type="button" class="cm-origen" aria-label="Nuevo, desde Planificación de agendas"><span class="cm-origen__e">Nuevo</span><span class="cm-origen__t" aria-hidden="true">Desde Planificación de agendas</span></button></div>
             <button type="button" class="btn btn--secondary btn--sm" id="exp-rank"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Exportar a Excel</button>
           </header>
           <div class="cm-t__resumen" id="res-rank"></div>
@@ -405,21 +412,25 @@
         </div>
         <button type="button" class="cm-det__btn" data-cerrar aria-label="Cerrar"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
       </header>
-      <div class="cm-det__resumen">
+      <div class="cm-det__resumen" id="det-resumen">
         <p class="cm-det__valor" id="det-valor"></p>
         <p class="cm-det__desc" id="det-desc"></p>
+        <dl class="cm-det__datos" id="det-datos" hidden></dl>
       </div>
       <div class="cm-det__barra">
         <button type="button" class="btn btn--secondary btn--sm" id="det-volver" hidden><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>Volver a proyectos</button>
         <div class="cm-det__unico" id="det-unico" hidden></div>
-        <div class="search cm-det__buscar">
+        <div class="search cm-det__buscar" id="det-buscar">
           <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
           <label class="sr-only" for="det-q">Buscar en el detalle</label>
           <input id="det-q" type="search" class="input" autocomplete="off">
         </div>
+        <fieldset id="det-rol" hidden><legend class="sr-only">Tipo de trabajo</legend><div class="segmented segmented--sm"></div></fieldset>
+        <button type="button" class="btn btn--secondary btn--sm cm-det__exp" id="det-exp" hidden><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Exportar a Excel</button>
       </div>
       <div class="cm-det__tabla-caja" id="det-tabla" tabindex="0" role="region" aria-labelledby="det-titulo"></div>
-      <footer class="cm-lista__pie cm-det__pie">
+      <div class="cm-vida" id="det-vida" tabindex="0" role="region" aria-labelledby="det-titulo" hidden></div>
+      <footer class="cm-lista__pie cm-det__pie" id="det-pies">
         <p id="det-pie" aria-live="polite"></p>
         <nav class="pager" id="det-pager" aria-label="Páginas del detalle">
           <button type="button" class="btn btn--secondary btn--sm" id="det-ant"><svg class="ic" aria-hidden="true"><use href="#i-chevron-left"/></svg>Anterior</button>
@@ -434,7 +445,7 @@
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=81"></script>
+  <script src="js/cuadro.js?v=88"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
   <script src="js/simulador.js?v=12"></script>
 </body>

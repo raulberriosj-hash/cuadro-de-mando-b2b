@@ -129,16 +129,20 @@
   const DIAS_SLA = { C1: 2, C2: 4 };
   // Zonas con más atraso: dan variación realista
   const ATRASO_ZONA = { 'ZONA 2': 0.08, 'ZONA 8': 0.1, 'ZONA 12': 0.12 };
-  const CAUSAS = [
-    ['Cliente no disponible en sitio', 0.24],
-    ['Sin permiso de acceso al recinto', 0.17],
-    ['Cuadrilla sin disponibilidad', 0.15],
-    ['Falta de materiales o equipos', 0.12],
-    ['Factibilidad técnica negativa', 0.1],
-    ['Dirección o contacto erróneo', 0.09],
-    ['Reagendado a solicitud del cliente', 0.08],
-    ['Condiciones climáticas', 0.05]
-  ];
+  // Las mismas de Nexo GIT: cada responsabilidad tiene sus propias causas. El número es el peso en los datos simulados
+  const RESPONSABILIDADES = {
+    'Asistente': [.02, ['Cancelado', 'Creación de Flujos @tiempo', 'Facturación Anticipada', 'Facturación OK', 'Facturación Parcial', 'Pendiente Provisión/Facturación', 'Provisionado', 'Regularización Rechazo Facturación']],
+    'Cliente': [.22, ['Cliente desiste proyecto (Cancelación)', 'Cliente detiene proyecto (Freezing)', 'Pendiente aprobación de Documentación por Cliente', 'Pendiente entrega contacto técnico cliente', 'Pendiente firma Acta de Cierre', 'Pendiente OC/HES por parte Cliente', 'Pendiente permisos de ingreso a sitio Cliente', 'Pendiente primer contacto con cliente', 'Pendiente respuesta cliente', 'Pendiente validación condiciones Clima/Energía/Rack en sitio Cliente', 'Pendiente validación servicios por parte cliente']],
+    'Comercial': [.07, ['Pendiente Activación Planes de Minutos', 'Pendiente Avance CC', 'Pendiente documentación Portabilidad', 'Pendiente Escalado AM/Jefatura', 'Pendiente firma de Contrato', 'Pendiente Modificación Concepto facturable', 'Pendiente reunion comercial - cliente']],
+    'Compras': [.1, ['Falta de Equipos', 'Llegada de Equipos', 'Pendiente Aprobación de Cesta', 'Pendiente Despacho Equipos', 'Pendiente Disponibilización Equipos', 'Pendiente OC']],
+    'Gestión de Proyectos': [.12, ['Aprobación de Sobrecostos', 'En proceso de Cierre de Proyecto', 'Envío a Monitoreo', 'Envío de Paso a Operaciones', 'Pendiente Coordinación Proveedor', 'Pendiente Coordinación Técnica Especialista', 'Pendiente Memoria Técnica', 'Proceso Inicio y Análisis de proyecto', 'Regularización Rechazo Monitoreo', 'Regularización Rechazo Provisión/Facturación', 'Terminado en Q e I+R']],
+    'Jefe de Productos': [.01, ['Contrato sin $', 'Contrato Vencido']],
+    'Mesa Compras': [.03, ['Pendiente Aprobación de Cesta', 'Regularización de montos OC']],
+    'Preventa / Diseño': [.04, ['Pendiente Aprobación Envío CC', 'Pendiente entrega Modelo de Servicios', 'Pendiente Kick Off Interno', 'Pendiente rediseño de solución']],
+    'Proveedor': [.14, ['En proceso Ejecución de Trabajos', 'Pendiente Asignación JP Proveedor', 'Pendiente entrega feedback servicios', 'Pendiente entrega servicios/equipos', 'Pendiente Envío Licencias', 'Pendiente OC a Mayorista', 'Pendiente PAP SOC/CLOUD']],
+    'Red': [.17, ['Agendado - En instalaciones', 'Envio Datos de Sobrecostos', 'Pendiente Acreditación', 'Pendiente Asignación IP', 'Pendiente Configuración FEN', 'Pendiente entrega de Recursos Tx', 'Pendiente envío evidencias de instalación', 'Pendiente envío nóminas', 'Pendiente evidencia Siptrunk tabla NUM', 'Pendiente Ingeniería de Detalles', 'Pendiente PEXT', 'Permisos MOP/Serviu/Municipales']],
+    'Servicio': [.08, ['Pendiente Asignación Especialista', 'Pendiente Carpeta de Arranque Acreditación', 'Pendiente Charlas de Inducción Acreditación', 'Pendiente configuración servicios', 'Pendiente confirmación ventana de habilitación', 'Pendiente de Cierre de Tareas (GIT)', 'Pendiente Entrega Informe de Pruebas', 'Pendiente Entrega PDT', 'Pendiente Validación Servicios']]
+  };
   const ERRORES_CARGA = [
     'Zona: utilizar ZONA 1, ZONA 2, etc.',
     'Teléfono: obligatorio. Usa 9 dígitos o +56 y 9 dígitos.',
@@ -195,7 +199,7 @@
         id: ++nId, proyectoId: pr.id, acceso: ac.codigo, comuna: ac.comuna, region: ac.region, zona: ac.zona, tipo: pr.tipo,
         cluster: ac.cluster,
         sol: i, ag: null, fecha: null, comp: null, ejec: null,
-        estado: 'por agendar', reag: false, adicional: false, causa: null,
+        estado: 'por agendar', reag: false, adicional: false, azar: null, // azar: número gastado al incumplir; mantiene estables los datos simulados
         sync: null, syncMin: Math.floor(rnd() * 600), error: null
       };
       AG.push(a);
@@ -211,11 +215,11 @@
       if (a.sync === 'error') a.error = pick(ERRORES_CARGA);
 
       const r = rnd();
-      if (r < cCancel) { a.estado = 'cancelada'; a.causa = wpick(CAUSAS); continue; }
-      if (r < cSusp && a.fecha <= H) { a.estado = 'suspendida'; a.causa = wpick(CAUSAS); continue; }
+      if (r < cCancel) { a.estado = 'cancelada'; a.azar = rnd(); continue; }
+      if (r < cSusp && a.fecha <= H) { a.estado = 'suspendida'; a.azar = rnd(); continue; }
       let ej = a.fecha;
       if (r < cReag) { // pospuesta y reagendada
-        a.reag = true; a.causa = wpick(CAUSAS);
+        a.reag = true; a.azar = rnd();
         ej = a.fecha + 2 + Math.floor(rnd() * 5);
       } else {
         const q = Math.min(.85, Math.max(0, ((ATRASO_PROY[pr.id] || 0) + (ATRASO_ZONA[a.zona] || 0)) * .7 * P.mAtraso + P.atraso + tend * P.deriva));
@@ -226,8 +230,8 @@
       if (ej < H) { a.estado = 'ejecutada'; a.ejec = ej; }
       else if (a.fecha === H && !a.reag) a.estado = 'en ejecucion';
       else a.estado = a.reag ? postergada : 'confirmada';
-      if (a.estado === 'ejecutada' && a.ejec > a.comp && !a.causa) a.causa = wpick(CAUSAS);
-      if (a.estado === 'confirmada' && a.comp < H && !a.causa) a.causa = wpick(CAUSAS);
+      if (a.estado === 'ejecutada' && a.ejec > a.comp && a.azar == null) a.azar = rnd();
+      if (a.estado === 'confirmada' && a.comp < H && a.azar == null) a.azar = rnd();
     }
   }
 
@@ -239,7 +243,7 @@
     AG.push({
       id: ++nId, proyectoId: pr.id, acceso: ac.codigo, comuna: ac.comuna, region: ac.region, zona: ac.zona, tipo: pr.tipo,
       cluster, sol: d, ag: d, fecha: d, comp: d + DIAS_SLA[cluster], ejec: d,
-      estado: 'ejecutada', reag: false, adicional: true, causa: null,
+      estado: 'ejecutada', reag: false, adicional: true,
       sync: 'ok', syncMin: Math.floor(rnd() * 600), error: null
     });
   };
@@ -321,9 +325,17 @@
   /* Datos reales: cada fila del Excel es una agenda. Las definiciones de arrastre, cierre y bandeja son las del sitio de
      monitoreo de la operación. Lo que el archivo no trae queda sin dato (—), nunca inventado. */
   let REAL = false, PRIMERO = INI; // PRIMERO: primer día con datos
+  { // con su propio azar, para no alterar el resto de los datos simulados
+    const azar = mulberry32(20261228), resp = Object.entries(RESPONSABILIDADES);
+    PROYECTOS.forEach(p => {
+      let r = azar(), x = resp[0];
+      for (x of resp) { if (r < x[1][0]) break; r -= x[1][0]; }
+      p.resp = x[0]; p.causa = x[1][1][x[1][1].length - 1 - Math.floor(azar() ** 2 * x[1][1].length)];
+    });
+  }
   const SIM = { PROYECTOS, ACC };
   const REL = REALES && {
-    PROYECTOS: REALES.proyectos.map(([codigo, razonSocial], i) => ({ id: 'R' + i, codigo, razonSocial, jefe: '—', area: '—', gerencia: '—' })),
+    PROYECTOS: REALES.proyectos.map(([codigo, razonSocial, resp, causa], i) => ({ id: 'R' + i, codigo, razonSocial, resp, causa, /* opcionales: el archivo de agendas no los trae */ jefe: '—', area: '—', gerencia: '—' })),
     ACC: REALES.filas.map(f => ({ region: f.r || SIN_INFO, zona: f.z }))
   };
   if (REL) REL.PROYECTOS.forEach((p, i) => { PROY[p.id] = p; p.tipo = [...new Set(REALES.filas.filter(f => f.p === i).map(f => f.t))].join(', '); });
@@ -345,7 +357,7 @@
         cluster: plazo ? f.k : null, sol: ord, ag: null, iso: f.d, fecha: sinFecha ? null : ord,
         comp: plazo && !sinFecha ? ord + plazo : undefined, // solo C1 y C2 tienen plazo de compromiso
         ejec: f.e === 'Finalizado' ? ord : null, estado: ESTADO_REAL[f.e], reag: false, adicional: false,
-        causa: f.e === 'Finalizado' ? null : f.q === 'Comercial' ? 'Quiebre comercial' : f.q === 'Técnico' ? 'Quiebre técnico' : f.e === 'Suspendido' ? 'Sin clasificar' : null,
+        hora: f.h, horaFin: f.j, tecnico: f.v, comentario: f.s, quiebre: f.q === 'Comercial' || f.q === 'Técnico' ? f.q : '',
         sync: null, syncMin: 0, error: null, dia: sinFecha ? null : ord, nVisita: null, res: sinFecha ? null : resultadoReal(f, ord)
       };
       AG.push(a);
@@ -370,7 +382,7 @@
   /* ------------------------------------------------------------------------
      3. Estado de la pantalla y filtros
      ------------------------------------------------------------------------ */
-  const st = { periodo: 30, proyecto: '', region: '', zona: '', tipo: '', gran: 'semana', granPlan: 'semana', dim: 'proyecto', rolArr: '', verRes: 'rol' };
+  const st = { periodo: 30, proyecto: '', region: '', zona: '', tipo: '', gran: 'semana', granPlan: 'semana', dim: 'proyecto', porque: 'resp', rolArr: '', verRes: 'rol' };
 
   const pasaDim = a => (!st.proyecto || a.proyectoId === st.proyecto) && (!st.region || a.region === st.region)
     && (!st.zona || a.zona === st.zona) && (!st.tipo || a.tipo === st.tipo);
@@ -636,7 +648,7 @@
       screenReaderSection: { beforeRegionLabel: '', afterRegionLabel: '', endOfChartMarker: 'Fin del gráfico.' }
     } } });
   }
-  const NOMBRE_CH = { 'ch-estados': 'Distribución por estado', 'ch-plan': 'Estado de agendas', 'ch-evol': 'Evolución del cumplimiento', 'ch-dim': 'Cumplimiento por grupo', 'ch-causas': 'Causas de incumplimiento',
+  const NOMBRE_CH = { 'ch-estados': 'Distribución por estado', 'ch-plan': 'Estado de agendas', 'ch-evol': 'Evolución del cumplimiento', 'ch-dim': 'Cumplimiento por grupo', 'ch-causas': 'Proyectos sin cumplir, por responsabilidad y causa',
     'ch-res': 'Resultados por día', 'ch-arr': 'Arrastre, agendas y habilitaciones por día' };
 
   const CH = {};
@@ -658,12 +670,13 @@
   const lienzo = document.createElement('canvas').getContext('2d');
   const anchoTexto = t => { lienzo.font = '12px Inter, sans-serif'; return lienzo.measureText(t).width; };
   function barras(id, data, cats, fmt, extra, alElegir) {
-    const tope = $('#' + id).clientWidth * 0.55, largo = Math.max(0, ...cats.map(anchoTexto)) * 1.08 + 24;
+    const parte = id === 'ch-causas'; // las causas son largas y empiezan parecido: van en dos líneas en vez de cortarse
+    const tope = $('#' + id).clientWidth * (parte ? .64 : .55), largo = Math.max(0, ...cats.map(anchoTexto)) * 1.08 + 24;
     const izq = Math.ceil(Math.min(tope, largo));
     grafico(id, Object.assign({
       chart: { type: 'bar', marginRight: extra.derecha || 52, marginLeft: izq, events: extra.eventos || {} },
       legend: { enabled: false },
-      xAxis: { categories: cats, min: 0, max: cats.length - 1, lineColor: 'transparent', labels: { style: Object.assign({ color: C.t2, fontSize: '12px', whiteSpace: 'nowrap' }, largo > tope ? { width: (izq - 12) + 'px', textOverflow: 'ellipsis' } : {}) } },
+      xAxis: { categories: cats, min: 0, max: cats.length - 1, lineColor: 'transparent', labels: { style: Object.assign({ color: C.t2, fontSize: parte && tope < 200 ? '11px' : '12px', whiteSpace: 'nowrap' }, largo > tope ? Object.assign({ width: (izq - 12) + 'px' }, parte ? { whiteSpace: 'normal', textOverflow: 'none' } : { textOverflow: 'ellipsis' }) : {}) } },
       tooltip: { formatter: function () { return tt(this.point.name, fila(this.point.color, this.series.name, fmt(this.y))); } },
       plotOptions: { bar: { cursor: 'pointer', point: { events: { click: function () { alElegir(this.name); } } }, dataLabels: { formatter: function () { return fmt(this.y); } } } }
     }, extra));
@@ -792,14 +805,15 @@
   };
 
   // todos: la lista completa, con orden y colores ya fijados (cada elemento conserva su color al buscar o paginar)
-  function pintarLista(id, todos, fmt, serie, ejeMax, unidad, armar) { // armar: series propias, en vez de una sola barra
+  function pintarLista(id, todos, fmt, serie, ejeMax, unidad, armar, tam = POR_PAGINA) { // armar: series propias, en vez de una sola barra
     const L = LISTAS[id];
-    L.args = [todos, fmt, serie, ejeMax, unidad, armar];
+    L.args = [todos, fmt, serie, ejeMax, unidad, armar, tam];
     const q = sinTilde(L.q.trim());
     const hallados = q ? todos.filter(d => sinTilde(d.name).includes(q)) : todos;
-    const paginas = Math.max(1, Math.ceil(hallados.length / POR_PAGINA));
+    const paginas = Math.max(1, Math.ceil(hallados.length / tam));
     L.pag = Math.min(Math.max(1, L.pag), paginas);
-    const desde = (L.pag - 1) * POR_PAGINA, pagina = hallados.slice(desde, desde + POR_PAGINA);
+    const desde = (L.pag - 1) * tam, pagina = hallados.slice(desde, desde + tam);
+    $('#q-' + id).disabled = !todos.length;
 
     $('#pie-' + id).textContent = hallados.length
       ? `${desde + 1}–${desde + pagina.length} de ${hallados.length} ${plural(hallados.length, unidad[0], unidad[1])}`
@@ -811,22 +825,30 @@
 
     if (!pagina.length) {
       if (CH['ch-' + id]) { CH['ch-' + id].destroy(); delete CH['ch-' + id]; }
-      $('#ch-' + id).innerHTML = `<p class="cm-vacio">${todos.length ? `Sin resultados para “${esc(L.q.trim())}”` : 'Sin datos en el período'}</p>`;
+      $('#ch-' + id).innerHTML = `<p class="cm-vacio">${todos.length ? `Sin resultados para “${esc(L.q.trim())}”` : L.vacio || 'Sin datos en el período'}</p>`;
       return;
     }
     const cats = pagina.map(d => d.name);
-    while (cats.length < Math.min(POR_PAGINA, todos.length)) cats.push('');
+    while (cats.length < Math.min(tam, todos.length)) cats.push('');
     const data = pagina.map(d => Object.assign({}, d));
-    barras('ch-' + id, data, cats, fmt, armar ? armar(data, ejeMax) : { yAxis: { visible: false, min: 0, max: ejeMax }, series: [{ name: serie, data }] }, name => abrirDetalle((id === 'dim' ? 'dimension:' : 'causa:') + name));
+    barras('ch-' + id, data, cats, fmt, armar ? armar(data, ejeMax) : { yAxis: { visible: false, min: 0, max: ejeMax }, series: [{ name: serie, data }] }, name => abrirDetalle((id === 'dim' ? 'dimension:' : 'porque:') + name));
   }
 
-  const conCausaEn = (lista, r) => lista.filter(a => a.causa && (REAL ? a.fecha < H && en(a.fecha, r) : en(a.fecha != null ? Math.min(a.fecha, H) : a.sol, r)));
-  function gCausas(c) {
-    const cuenta = {};
-    conCausaEn(c.lista, c.r).forEach(a => { cuenta[a.causa] = (cuenta[a.causa] || 0) + 1; });
-    const todos = Object.entries(cuenta).sort((x, y) => y[1] - x[1])
+  // Por qué se incumple: responsabilidad y causa de los proyectos con agendas sin cumplir en el período
+  const PORQUE = {
+    resp: { nombre: 'Responsabilidad', unidad: ['responsabilidad', 'responsabilidades'], tam: 11 }, // caben todas en una página
+    causa: { nombre: 'Causa', unidad: ['causa', 'causas'], tam: 10 }
+  };
+  const porQue = p => p.resp ? `Responsabilidad: ${p.resp} · Causa: ${p.causa || 'sin informar'}` : '';
+  const sinCumplirEn = (lista, r) => conCompromisoEn(lista, r).filter(a => !ejecutadaATiempo(a));
+  function gPorQue(c) {
+    const d = PORQUE[st.porque], cuenta = {};
+    new Set(sinCumplirEn(c.lista, c.r).map(a => a.proyectoId)).forEach(id => { const n = PROY[id][st.porque]; if (n) cuenta[n] = (cuenta[n] || 0) + 1; });
+    const todos = Object.entries(cuenta).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0], 'es'))
       .map(([name, y], i) => ({ name, y, color: i === 0 ? C.alerta : C.s1 })); // la principal, destacada
-    pintarLista('causas', todos, fmtN, 'Agendas', Math.max(1, ...todos.map(d => d.y)) * 1.1, ['causa', 'causas']);
+    $('#q-causas').placeholder = 'Buscar ' + d.unidad[0];
+    LISTAS.causas.vacio = PROYECTOS.some(p => p.resp) ? '' : 'Falta cargar la responsabilidad y la causa de los proyectos';
+    pintarLista('causas', todos, fmtN, 'Proyectos', Math.max(1, ...todos.map(x => x.y)) * 1.1, d.unidad, null, d.tam);
   }
 
   // Barra de cada grupo: sin cumplir + cumplidas, con "cumplidas de total" en la punta
@@ -891,14 +913,9 @@
     vencidaHace: ['Vencida hace', a => conDias(H - a.comp), 'num'],
     vence: ['Vence', a => a.comp === H ? 'Hoy' : fechaH(a.comp)],
     origen: ['Origen', a => a.adicional ? 'Adición' : 'Planificada'],
-    causa: ['Causa', a => a.causa || '—', 'texto'],
     error: ['Error de carga', a => a.error || '—', 'texto'],
     zona: ['Zona', a => a.zona],
-    dia: ['Fecha de visita', a => a.iso ? fmtF(a.iso) : fechaH(a.dia)],
-    rol: ['Rol', a => a.rol],
     cluster: ['Clúster', a => a.clus],
-    nVisita: ['N.º de visita', a => a.nVisita == null ? '—' : fmtN(a.nVisita), 'num'],
-    res: ['Resultado', a => a.res ? `<span class="cm-clave"><span class="cm-punto" style="background:var(${RESULT[a.res][1]})"></span>${NOMBRE_RES[a.res]}</span>` : '—', 'html'],
     resultado: ['Resultado', (a, d) => `<span class="cm-res cm-res--${d.ok(a) ? 'ok' : 'err'}">${icon(d.ok(a) ? 'circle-check' : 'circle-x')}${d.resultado[d.ok(a) ? 0 : 1]}</span>`, 'html'],
     estado: ['Estado', a => `<span class="ar-agenda-state ar-agenda-state--${ESTADO_AG[a.estado][1]}">${ESTADO_AG[a.estado][0]}</span>`, 'html']
   };
@@ -923,37 +940,38 @@
         const ult = {}; c.solicitudes.forEach(a => { if (!ult[a.acceso] || a.id > ult[a.acceso].id) ult[a.acceso] = a; });
         return { titulo: 'Accesos únicos', valor: fmtN(c.gestion.accesos), desc: 'Accesos distintos con solicitudes en el período, con su agenda más reciente.', tipo: 'conteo', unidad: UN_ACCESO, lista: Object.values(ult), cols: ['cluster', 'visita', 'estado'] };
       }
-      case 'acceso': {
-        const a = ACCS.find(y => y.cod === x), p = PROY[a.proyectoId];
-        return { titulo: 'Acceso @' + a.cod, valor: `${fmtN(a.visitas.length)} <small>${plural(a.visitas.length, 'visita', 'visitas')}</small>`, desc: REAL ? '' : `Jefe de proyecto: ${p.jefe} · Jefe de área: ${p.area} · Gerencia comercial: ${p.gerencia}`, periodo: a.clus,
-          tipo: 'conteo', lista: a.visitas, orden: (y, z) => z.dia - y.dia, cols: ['dia', 'rol', 'res', 'estado'] };
+      case 'acceso': { // con |PEXT: solo las que cuenta la bandeja de arrastre
+        const [cod, rol] = x.split('|'), a = ACCS.find(y => y.cod === cod), p = PROY[a.proyectoId], lista = a.visitas.filter(v => v.dia <= H && (!rol || v.rol === rol)), dias = diasDesde(a.visitas[0].dia);
+        return { titulo: 'Acceso @' + a.cod, valor: `${fmtN(lista.length)} <small>${rol ? plural(lista.length, 'agenda de ' + rol, 'agendas de ' + rol) : plural(lista.length, 'visita', 'visitas')}</small>`, desc: '', periodo: a.clus,
+          datos: [['Primera visita', dias ? `Hace ${fmtN(dias)} ${plural(dias, 'día', 'días')}` : 'Hoy'], ['Zona', a.visitas[0].zona], ['Jefe de proyecto', p.jefe], ['Jefe de área', p.area], ['Gerencia comercial', p.gerencia]],
+          tipo: 'conteo', ficha: true, uno: true, archivo: 'acceso-' + a.cod, lista, orden: (y, z) => z.dia - y.dia };
       }
       case 'cluster': {
         const [cl, gr] = x.split('|'), lista = c.solicitudes.filter(a => a.clus === cl && grupoCl(a) === gr);
-        return { titulo: `${cl}: agendas ${GRUPOS.find(g => g[0] === gr)[1].toLowerCase()}`, valor: fmtN(lista.length), desc: gr === 'sinestado' ? 'Agendas con error de carga: el Centro de operaciones no confirma su estado.' : '', tipo: 'conteo', lista, cols: ['solicitud', 'visita', 'rol', 'estado'] };
+        return { titulo: `${cl}: agendas ${GRUPOS.find(g => g[0] === gr)[1].toLowerCase()}`, valor: fmtN(lista.length), desc: gr === 'sinestado' ? 'Agendas con error de carga: el Centro de operaciones no confirma su estado.' : '', tipo: 'conteo', ficha: true, lista };
       }
       case 'cluster-alerta': {
         const lista = c.solicitudes.filter(fueraDeUso);
-        return { titulo: 'Agendas en clústeres C5 a C8', valor: fmtN(lista.length), desc: 'No debería haber agendas en estos clústeres.', tipo: 'conteo', lista, cols: ['cluster', 'solicitud', 'visita', 'estado'] };
+        return { titulo: 'Agendas en clústeres C5 a C8', valor: fmtN(lista.length), desc: 'No debería haber agendas en estos clústeres.', tipo: 'conteo', ficha: true, lista };
       }
-      case 'lista': return Object.assign({ valor: fmtN(corte.lista.length), desc: '', tipo: 'conteo' }, corte); // desde los gráficos por día
+      case 'lista': return Object.assign({ valor: fmtN(corte.lista.length), desc: '', tipo: 'conteo', ficha: true }, corte); // desde los gráficos por día
       case 'agendado': return { titulo: 'Cumplimiento de lo agendado', valor: fmtP(c.actual.agendado), desc: 'Agendas ejecutadas, sobre las que ya tuvieron su fecha de visita.',
         tipo: 'razon', lista: enFecha, ok: a => a.estado === 'ejecutada', resultado: ['Ejecutada', 'Sin ejecutar'], cab: ['Ejecutadas', 'Agendadas', 'Cumplimiento'], cols: ['visita', 'ejecucion', 'estado'] };
       case 'estado': {
         const nombre = ETAPAS.find(e => e[0] === x)[1];
         const de = { porAgendar: ['por agendar'], confirmadas: ['confirmada'], enEjecucion: ['en ejecucion'], ejecutadas: ['ejecutada'], reagendadas: ['reagendada'], pospuestas: ['pospuesta'], suspendidas: ['suspendida'], canceladas: ['cancelada'] }[x];
-        const extra = { porAgendar: ['solicitud', 'zona'], confirmadas: ['visita', 'compromiso'], enEjecucion: ['visita', 'compromiso'], ejecutadas: ['visita', 'ejecucion'] }[x] || ['visita', 'causa'];
+        const extra = { porAgendar: ['solicitud', 'zona'], confirmadas: ['visita', 'compromiso'], enEjecucion: ['visita', 'compromiso'], ejecutadas: ['visita', 'ejecucion'] }[x] || ['visita', 'zona'];
         return { titulo: 'Agendas ' + nombre.toLowerCase(), valor: fmtN(c.gestion[x]), desc: `${REAL ? 'Agendas' : 'Solicitudes'} del período que hoy están en este estado.`, tipo: 'conteo', lista: c.solicitudes.filter(a => de.includes(a.estado)), cols: [...extra, 'estado'] };
       }
       case 'dias-agendar': return { titulo: 'Días desde solicitud a agendamiento', valor: promDias(c.tiempos.solAg), desc: 'Promedio de días hábiles entre la solicitud y el agendamiento.', tipo: 'promedio', lista: l.filter(a => en(a.ag, r)), dias: a => a.ag - a.sol, cols: ['solicitud', 'agendada', 'dias'] };
       case 'dias-ejecutar': return { titulo: 'Días desde agendamiento a ejecución', valor: promDias(c.tiempos.agEj), desc: 'Promedio de días hábiles entre el agendamiento y la ejecución.', tipo: 'promedio', lista: l.filter(ejecutadaEn(r)), dias: a => a.ejec - a.ag, cols: ['agendada', 'ejecucion', 'dias'] };
-      case 'atraso': return { titulo: 'Días de atraso', valor: promDias(c.tiempos.atraso), desc: 'Promedio de días hábiles de atraso de las agendas ejecutadas después de su fecha de compromiso.', tipo: 'promedio', lista: l.filter(a => ejecutadaEn(r)(a) && a.ejec > a.comp), dias: a => a.ejec - a.comp, cols: ['compromiso', 'ejecucion', 'dias', 'causa'] };
+      case 'atraso': return { titulo: 'Días de atraso', valor: promDias(c.tiempos.atraso), desc: 'Promedio de días hábiles de atraso de las agendas ejecutadas después de su fecha de compromiso.', tipo: 'promedio', lista: l.filter(a => ejecutadaEn(r)(a) && a.ejec > a.comp), dias: a => a.ejec - a.comp, cols: ['compromiso', 'ejecucion', 'dias'] };
       case 'volumen': return { titulo: 'Volumen de compromiso', valor: fmtP(c.actual.volumen), desc: REAL ? 'Agendas finalizadas sobre las agendadas del período.' : 'Todas las agendas ejecutadas, incluidas las adiciones, sobre el volumen comprometido.', tipo: 'meta', r, lista: l.filter(ejecutadaEn(r)), cols: ['visita', 'ejecucion', 'origen'] };
       case 'especifica': return { titulo: 'Agenda específica', valor: fmtP(c.actual.especifica), desc: 'Agendas ejecutadas sin contar las adiciones, sobre el volumen comprometido.', tipo: 'meta', r, lista: l.filter(a => ejecutadaEn(r)(a) && !a.adicional), cols: ['visita', 'ejecucion', 'estado'] };
       case 'adiciones': return { titulo: 'Adiciones ejecutadas', valor: fmtN(c.actual.adiciones), desc: 'Agendas creadas y ejecutadas el mismo día.', tipo: 'conteo', lista: l.filter(a => ejecutadaEn(r)(a) && a.adicional), cols: ['ejecucion', 'zona', 'estado'] };
       case 'sla': return { titulo: `SLA de ${x} días hábiles`, valor: fmtP(x === '2' ? c.actual.sla2 : c.actual.sla4), desc: `Agendas con plazo de ${x} días hábiles ejecutadas a más tardar en su fecha de compromiso.`,
         tipo: 'razon', lista: conCompromisoEn(l, r).filter(a => DIAS_SLA[a.cluster] === +x), ok: ejecutadaATiempo, resultado: cumplen, cab: ['Cumplen', 'Con compromiso', 'Cumplimiento'], cols: ['compromiso', 'ejecucion', 'resultado'] };
-      case 'vencidas': return { titulo: 'Agendas vencidas', valor: fmtN(c.vencidas), desc: 'Agendas sin ejecutar cuya fecha de compromiso ya pasó.', periodo: alDia(), tipo: 'conteo', lista: l.filter(a => abiertas(a) && a.comp < H), orden: (a, b) => a.comp - b.comp, cols: ['compromiso', 'vencidaHace', 'causa', 'estado'] };
+      case 'vencidas': return { titulo: 'Agendas vencidas', valor: fmtN(c.vencidas), desc: 'Agendas sin ejecutar cuya fecha de compromiso ya pasó.', periodo: alDia(), tipo: 'conteo', lista: l.filter(a => abiertas(a) && a.comp < H), orden: (a, b) => a.comp - b.comp, cols: ['compromiso', 'vencidaHace', 'estado'] };
       case 'proximas': return { titulo: 'Agendas próximas a vencer', valor: fmtN(c.proximas), desc: 'Agendas sin ejecutar con compromiso para hoy o el siguiente día hábil.', periodo: alDia(), tipo: 'conteo', lista: l.filter(a => abiertas(a) && (a.comp === H || a.comp === H + 1)), orden: (a, b) => a.comp - b.comp, cols: ['visita', 'vence', 'estado'] };
       case 'plan': {
         const p = PLAN[+x], lista = l.filter(a => p.es(a, corte.r));
@@ -966,15 +984,136 @@
       }
       case 'dimension': {
         const lista = conCompromisoEn(l, r).filter(a => DIM[st.dim].etiq(a) === x);
-        return { titulo: st.dim === 'proyecto' ? 'Cumplimiento del proyecto' : 'Cumplimiento en ' + x, valor: fmtP(pct(lista.filter(ejecutadaATiempo).length, lista.length)), desc: 'Agendas ejecutadas a más tardar en su fecha de compromiso.',
-          tipo: 'razon', lista, ok: ejecutadaATiempo, resultado: cumplen, cab: ['Cumplen', 'Con compromiso', 'Cumplimiento'], cols: ['compromiso', 'ejecucion', 'causa', 'resultado'] };
+        return { titulo: st.dim === 'proyecto' ? 'Cumplimiento del proyecto' : 'Cumplimiento en ' + x, valor: fmtP(pct(lista.filter(ejecutadaATiempo).length, lista.length)), desc: (st.dim === 'proyecto' && lista.length && porQue(PROY[lista[0].proyectoId])) || 'Agendas ejecutadas a más tardar en su fecha de compromiso.',
+          tipo: 'razon', lista, ok: ejecutadaATiempo, resultado: cumplen, cab: ['Cumplen', 'Con compromiso', 'Cumplimiento'], cols: ['compromiso', 'ejecucion', 'resultado'] };
       }
-      case 'causa': {
-        const lista = conCausaEn(l, r).filter(a => a.causa === x);
-        return { titulo: x, valor: fmtN(lista.length), desc: 'Agendas con esta causa de incumplimiento.', tipo: 'conteo', lista, cols: ['visita', 'compromiso', 'estado'] };
+      case 'porque': {
+        const otra = st.porque === 'resp' ? 'causa' : 'resp', lista = sinCumplirEn(l, r).filter(a => PROY[a.proyectoId][st.porque] === x);
+        const ids = [...new Set(lista.map(a => a.proyectoId))];
+        return { titulo: `${PORQUE[st.porque].nombre}: ${x}`, valor: `${fmtN(ids.length)} <small>${plural(ids.length, 'proyecto', 'proyectos')} sin cumplir</small>`, desc: ids.length === 1 ? `${PORQUE[otra].nombre}: ${PROY[ids[0]][otra] || 'sin informar'}` : '',
+          tipo: 'conteo', colProy: [PORQUE[otra].nombre, p => p[otra] || '—'], lista, cols: ['visita', 'compromiso', 'estado'] };
       }
     }
     return null;
+  }
+
+
+  /* --- Ficha de cada agenda: todo lo que se sabe de ella (hora, lugar, técnico, resultado RED, gestión B2B y comentario) ---
+     Con los datos reales sale del archivo y lo que no trae queda vacío. En los simulados se inventa con el azar propio de
+     cada agenda y cada acceso, así siempre es igual y no cambia ningún indicador. */
+  const FICTICIO = {
+    calles: ['AV. LOS ALERCES', 'CALLE LAS ENCINAS', 'AV. DEL PARQUE', 'PASAJE EL MOLINO', 'CALLE LOS TILOS', 'AV. RIO CLARO', 'CALLE LA ESTACION', 'AV. LAS TORRES', 'CALLE EL MIRADOR', 'AV. COSTANERA NORTE'],
+    contactos: ['Amparo Leiton', 'Benjamín Oróstica', 'Camilo Duarte', 'Dominga Farías', 'Emilio Santander', 'Florencia Maturana', 'Gaspar Villalón', 'Josefa Quintul', 'Lucas Arancibia', 'Martina Ovalle'],
+    zonas: ['Ulises Carrasco', 'Verónica Almendras', 'Waldo Inzunza', 'Ximena Toledo', 'Yerko Balmaceda'],
+    horas: ['10:00', '10:00', '10:00', '10:00', '10:00', '09:00', '09:00', '11:00', '14:00', '08:00', '15:30'],
+    obs: {
+      Comercial: ['Cliente no autoriza el ingreso', 'Falta el permiso de la administración del edificio', 'El contacto no responde en el sitio', 'Cliente pide una nueva fecha', 'Sala de equipos sin acceso'],
+      'Técnico': ['Ducto obstruido, requiere obra civil', 'Sin fibra disponible en la caja', 'Falta un equipo para terminar', 'Atenuación fuera de rango'],
+      continua: ['Tendido en curso, continúa otro día', 'Fusión pendiente en la cámara', 'Se avanza en la canalización interna'],
+      sigue: ['Configuración en curso, continúa otro día', 'Faltan las pruebas con el cliente', 'Falta validar el servicio'], // continuación que no es de PEXT
+      pext: ['Planta externa terminada', 'Fibra tendida y medida'], exitosa: ['Servicio habilitado y probado', 'Servicio en línea, cliente conforme'],
+      finalizado: ['Trabajo terminado y documentado'], ejecucion: ['En sitio']
+    },
+    b2b: { bien: ['Cierre validado con el cliente', 'Evidencias revisadas'], mal: ['Se coordina una nueva fecha con el cliente', 'Se solicita el permiso de ingreso', 'Se escala al jefe de área'] },
+    trabajo: {
+      PEXT: ['Tender fibra desde la cámara hasta la sala de equipos del cliente.', 'Construir la acometida y dejar la fibra medida.', 'Continuar el tendido por la canalización existente.'],
+      'Habilitación': ['Habilitar el enlace de internet de 100 Mbps.', 'Subir el enlace a 200 Mbps y configurar el puerto en modo troncal.', 'Habilitar el servicio y probar con el cliente.'],
+      IDD: ['Instalar el equipo del cliente y dejarlo en línea.'], E2E: ['Hacer la planta externa y la habilitación en una sola visita.']
+    }
+  };
+  function ficha(a) {
+    if (a.ficha) return a.ficha;
+    if (a.iso) return (a.ficha = { hora: a.hora || '', fin: a.horaFin || '', tecnico: a.tecnico || '', calle: '', contacto: '', fono: '', respZona: '', quiebre: a.quiebre || '', obs: '', b2b: '', b2bQuiebre: '', b2bObs: '', comentario: a.comentario || '' });
+    const de = (az, l) => l[Math.floor(az() * l.length)], F = FICTICIO;
+    const x = mulberry32(+a.acceso * 31 + 7), y = mulberry32(a.id * 7919 + 17);
+    const f = { calle: `${de(x, F.calles)} ${100 + Math.floor(x() * 4800)}`, contacto: de(x, F.contactos), fono: `9 0000 ${1000 + Math.floor(x() * 9000)}`, respZona: F.zonas[(+a.zona.replace(/\D/g, '') || 0) % F.zonas.length] };
+    const hora = de(y, F.horas), tec = 1 + Math.floor(y() * 6), qb = y() < .45 ? 'Comercial' : 'Técnico', o = y(), g = y(), h = y();
+    const hecha = ['exitosa', 'pext', 'finalizado'].includes(a.res), mal = a.res === 'fallida';
+    const lista = F.obs[mal ? qb : a.res === 'continua' && a.rol !== 'PEXT' ? 'sigue' : a.res], conB2b = (hecha && g < .55) || (mal && g < .6);
+    return (a.ficha = Object.assign(f, {
+      hora: a.fecha == null ? '' : hora, fin: '', tecnico: a.fecha == null ? '' : `CUADRILLA ${tec}`, quiebre: mal ? qb : '', obs: lista ? lista[Math.floor(o * lista.length)] : '',
+      b2b: conB2b ? (hecha ? 'Validada' : 'En gestión') : '', b2bQuiebre: conB2b && mal ? (qb === 'Comercial' ? 'Cliente' : 'Red') : '',
+      b2bObs: conB2b ? de(() => h, F.b2b[hecha ? 'bien' : 'mal']) : '', comentario: de(y, F.trabajo[a.rol] || F.trabajo.PEXT)
+    }));
+  }
+  const fechaDe = a => a.iso || (a.dia != null ? HAB[a.dia] : a.fecha != null ? HAB[a.fecha] : null);
+  const accesoDe = a => ACCS.find(x => x.cod === a.acceso);
+  const cerrado = x => x.cierre != null && x.cierre <= H;
+  const conDato = v => v && v !== '—' && v !== SIN_INFO;
+  const claveRes = a => a.res ? `<span class="cm-clave"><span class="cm-punto" style="background:var(${RESULT[a.res][1]})"></span>${NOMBRE_RES[a.res]}${ficha(a).quiebre ? ` · ${ficha(a).quiebre}` : ''}</span>` : '<span class="is-nada">Sin resultado</span>';
+  const pildora = a => `<span class="ar-agenda-state ar-agenda-state--${ESTADO_AG[a.estado][1]}">${ESTADO_AG[a.estado][0]}</span>`;
+  const dos = (a, b) => `<span class="cell-2"><span class="cm-f__1">${a}</span>${b ? `<span class="meta" title="${b}">${b}</span>` : ''}</span>`;
+  // Columnas de las listas de agendas: el dato principal arriba y su contexto abajo. [clave, título, clase, celda, valor para ordenar]
+  const F_COLS = {
+    acceso: ['Acceso', 'cm-f__acc', a => dos(`<button type="button" class="cm-det__link cell-id" aria-label="Ver la vida de la agenda del acceso ${esc(a.acceso)}">@${esc(a.acceso)}</button>`, a.clus + (a.nVisita ? ` · visita ${a.nVisita}` : '')), a => a.acceso],
+    visitaN: ['Visita', 'cm-f__n', a => `<button type="button" class="cm-det__link cell-id" aria-label="Ver la vida de la agenda, visita ${a.nVisita || ''}">${a.nVisita || '—'}</button>`, a => a.nVisita],
+    proy: ['Proyecto', 'cm-f__proy', a => dos(esc(PROY[a.proyectoId].codigo), esc(PROY[a.proyectoId].razonSocial)), a => PROY[a.proyectoId].codigo],
+    fecha: ['Fecha', 'cm-f__fecha', a => dos(fechaDe(a) ? fmtF(fechaDe(a)) : 'Sin fecha', ficha(a).hora), a => fechaDe(a) && fechaDe(a) + ficha(a).hora],
+    rol: ['Trabajo', 'cm-f__rol', a => dos(a.rol, a.zona), a => a.rol],
+    rolTec: ['Trabajo', 'cm-f__tec', a => dos(a.rol, esc(ficha(a).tecnico)), a => a.rol],
+    res: ['Resultado', 'cm-f__res', a => dos(claveRes(a), esc(ficha(a).obs)), a => a.res && NOMBRE_RES[a.res]],
+    estado: ['Estado', 'cm-f__estado', pildora, a => ESTADO_AG[a.estado][0]],
+    jefe: ['Jefe de proyecto', 'cm-f__jefe', a => dos(esc(PROY[a.proyectoId].jefe), esc(PROY[a.proyectoId].area)), a => PROY[a.proyectoId].jefe]
+  };
+  const colsFicha = d => d.uno ? ['visitaN', 'fecha', 'rolTec', 'res', 'estado'] : ['acceso', 'proy', 'fecha', 'rol', 'res', 'estado'].concat(REAL ? [] : 'jefe');
+  const textoFicha = a => { const p = PROY[a.proyectoId], f = ficha(a); return [a.id, a.acceso, p.codigo, p.razonSocial, p.jefe, p.area, p.gerencia, a.comuna, a.zona, a.clus, a.rol, NOMBRE_RES[a.res] || '', ESTADO_AG[a.estado][0], f.quiebre, f.obs, f.tecnico, f.respZona].join(' '); };
+  // Al exportar va todo lo que se sabe de cada agenda, una columna por dato
+  const EXPORTA = [
+    ['Acceso', a => a.acceso], ['Proyecto', a => PROY[a.proyectoId].codigo], ['Cliente', a => PROY[a.proyectoId].razonSocial], ['Clúster', a => a.clus], ['Visita', a => a.nVisita || ''],
+    ['Fecha', a => fechaDe(a) ? fmtF(fechaDe(a)) : ''], ['Hora', a => ficha(a).hora], ['Tipo de trabajo', a => a.rol], ['Técnico asignado', a => ficha(a).tecnico],
+    ['Estado', a => ESTADO_AG[a.estado][0]], ['Resultado RED', a => NOMBRE_RES[a.res] || ''], ['Quiebre RED', a => ficha(a).quiebre], ['Observación RED', a => ficha(a).obs],
+    ['Resultado B2B', a => ficha(a).b2b], ['Quiebre B2B', a => ficha(a).b2bQuiebre], ['Observación B2B', a => ficha(a).b2bObs],
+    ['Calle', a => ficha(a).calle], ['Comuna', a => a.comuna], ['Zona', a => a.zona], ['Responsable de zona', a => ficha(a).respZona], ['Contacto', a => ficha(a).contacto], ['Teléfono', a => ficha(a).fono],
+    ['Jefe de proyecto', a => PROY[a.proyectoId].jefe], ['Jefe de área', a => PROY[a.proyectoId].area], ['Gerencia comercial', a => PROY[a.proyectoId].gerencia],
+    ['Estado del acceso', a => { const x = accesoDe(a); return x ? (cerrado(x) ? 'Cerrado' : 'Abierto') : ''; }], ['Comentario', a => ficha(a).comentario]
+  ];
+
+  /* --- Vida de la agenda: cómo está, qué pasó en cada visita del acceso y todos sus datos --- */
+  function pintarVida() {
+    const a = V.vida, f = ficha(a), p = PROY[a.proyectoId], x = accesoDe(a), dia = fechaDe(a);
+    const nada = t => `<span class="is-nada">${t}</span>`;
+    $('#det-titulo').textContent = 'Vida de la agenda';
+    $('#det-ctx').textContent = [`Acceso @${a.acceso}`, a.nVisita && `Visita ${a.nVisita}`, dia ? fmtF(dia) + (f.hora ? `, ${f.hora}` : '') : 'Sin fecha'].filter(Boolean).join(' · ');
+    const abierto = x && x.visitas.length && x.visitas[0].dia <= H ? diasDesde(x.visitas[0].dia) : null;
+    // Pasos de esta agenda (el archivo real solo trae el estado de su día de corte)
+    const pasos = a.iso ? [] : [['Solicitada', a.sol], ['Agendada', a.ag], [a.reag && a.ejec !== a.fecha ? 'Primera fecha fijada' : 'Fecha de visita', a.fecha], ['Ejecutada', a.ejec]].filter(s => s[1] != null);
+    const sub = a.estado === 'por agendar' ? '' : a.iso ? `Al ${fmtF(HOY)}` : a.ag != null ? `Agendada el ${fechaH(a.ag)}` : '';
+    const todas = AG.filter(b => b.acceso === a.acceso).sort((b, c) => (fechaDe(c) || '9999').localeCompare(fechaDe(b) || '9999') || c.id - b.id);
+    const hito = b => {
+      const g = ficha(b), es = b === a, d = fechaDe(b);
+      const cuerpo = `<span class="cm-hito__fila"><b>${d ? fmtF(d) : 'Sin fecha'}</b>${g.hora ? `<span>${g.hora}</span>` : ''}<span>${b.rol}</span></span>
+        <span class="cm-hito__res">${b.res && b.res !== 'agendado' ? NOMBRE_RES[b.res] + (g.quiebre ? ` · ${g.quiebre}` : '') : 'Sin resultado'}</span>${g.obs ? `<span class="cm-hito__obs">${esc(g.obs)}</span>` : ''}`;
+      const punto = `<span class="cm-hito__punto" style="--punto:var(${b.res ? RESULT[b.res][1] : '--res-agendado'})"></span>`;
+      return es ? `<li class="cm-hito is-actual" aria-current="true">${punto}<div class="cm-hito__caja">${cuerpo}${pildora(b)}
+          ${pasos.length ? `<ol class="cm-pasos">${pasos.map(([t, i]) => `<li><span>${t}</span><b>${fechaH(i)}</b></li>`).join('')}</ol>` : ''}</div></li>`
+        : `<li class="cm-hito">${punto}<button type="button" class="cm-hito__caja" data-hito="${b.id}">${cuerpo}${pildora(b)}</button></li>`;
+    };
+    const grupo = (t, filas) => `<section class="cm-vida__grupo"><h3>${t}</h3><dl>${filas.filter(Boolean).map(([k, v]) => `<div><dt>${k}</dt><dd>${conDato(v) ? esc(v) : nada('—')}</dd></div>`).join('')}</dl></section>`;
+    $('#det-vida').innerHTML = `
+      <div class="cm-vida__estado">
+        <section><h3>Estado</h3><p>${pildora(a)}</p>${sub ? `<p class="meta">${sub}</p>` : ''}</section>
+        <section><h3>Resultado RED</h3><p class="cm-vida__dato">${a.res && a.res !== 'agendado' ? claveRes(a) : nada('Sin resultado')}</p>${f.obs ? `<p class="meta">${esc(f.obs)}</p>` : ''}</section>
+        <section><h3>Gestión B2B</h3><p class="cm-vida__dato">${f.b2b ? f.b2b + (f.b2bQuiebre ? ` · ${f.b2bQuiebre}` : '') : nada(a.iso ? '—' : 'Sin validación registrada')}</p>${f.b2bObs ? `<p class="meta">${esc(f.b2bObs)}</p>` : ''}</section>
+      </div>
+      <div class="cm-vida__cols">
+        <section class="cm-vida__recorrido"><header><h3>Recorrido del acceso</h3><p class="meta">${fmtN(todas.length)} ${plural(todas.length, 'agenda', 'agendas')}${x && cerrado(x) ? ` · cerrado el ${fechaH(x.cierre)}` : abierto ? ` · abierto hace ${fmtN(abierto)} ${plural(abierto, 'día', 'días')}` : ''}</p></header>
+          <ol class="cm-hitos">${todas.map(hito).join('')}</ol></section>
+        <div class="cm-vida__datos">
+          ${f.comentario ? `<section class="cm-vida__grupo"><h3>Comentario de la agenda</h3><p class="cm-vida__texto">${esc(f.comentario)}</p></section>` : ''}
+          ${grupo('Visita', [['Fecha y hora', dia ? fmtF(dia) + (f.hora ? `, ${f.hora}${f.fin ? ` a ${f.fin}` : ''} (${+f.hora.slice(0, 2) < 13 ? 'AM' : 'PM'})` : '') : 'Sin fecha'], ['Tipo de trabajo', a.rol], ['Técnico asignado', f.tecnico], a.comp != null && ['Compromiso', fechaH(a.comp)]])}
+          ${grupo('Lugar', [['Calle', f.calle], ['Comuna', a.comuna], ['Zona', a.zona], ['Responsable de zona', f.respZona], f.contacto && ['Contacto', `${f.contacto}, ${f.fono}`]])}
+          ${grupo('Proyecto', [['Clúster', a.clus], ['Jefe de proyecto', p.jefe], ['Jefe de área', p.area], ['Gerencia comercial', p.gerencia]])}
+        </div>
+      </div>`;
+    $('#det-vida').scrollTop = 0;
+  }
+  function verVida(id) {
+    const a = AG.find(b => b.id === +id);
+    if (!a) return;
+    if (!V.vida) V.lista = { id: a.id, y: $('#det-tabla').scrollTop, x: $('#det-tabla').scrollLeft }; // para volver al mismo punto
+    V.vida = a;
+    pintarDetalle();
+    $('#det-volver').focus();
   }
 
   // Resumen por proyecto: cada fila trae sus celdas y el orden (primero lo que más pesa o preocupa)
@@ -991,12 +1130,12 @@
         const comp = compVolDe(id, d.r) || 0, esp = as.filter(a => !a.adicional).length, v = n => fmtP(hasta100(pct(n, comp)));
         return { p, as, baja: bajo(as.length, comp) || (!!d.conEspecifica && bajo(esp, comp)), orden: [as.length - comp, 0], celdas: [fmtD(comp), fmtN(as.length), v(as.length)].concat(d.conEspecifica ? v(esp) : []) };
       }
-      return { p, as, orden: [-as.length, 0], celdas: [fmtN(as.length), fmtP(pct(as.length, d.lista.length))] };
+      return { p, as, orden: [-as.length, 0], celdas: [fmtN(as.length)].concat(d.colProy ? [] : fmtP(pct(as.length, d.lista.length))) };
     });
     return filas.sort((x, y) => x.orden[0] - y.orden[0] || x.orden[1] - y.orden[1] || x.p.codigo.localeCompare(y.p.codigo));
   }
   // Orden por columna del modal (clic en el encabezado). Las fechas y los días ordenan por su valor, no por el texto
-  const CLAVE_ORDEN = { solicitud: a => a.sol, agendada: a => a.ag, visita: a => a.iso || a.fecha, compromiso: a => a.comp, vence: a => a.comp, ejecucion: a => a.ejec, dias: (a, d) => d.dias(a), vencidaHace: a => H - a.comp, dia: a => a.dia, nVisita: a => a.nVisita, res: a => a.res && NOMBRE_RES[a.res], resultado: (a, d) => d.ok(a) ? 1 : 0, estado: a => ESTADO_AG[a.estado][0] };
+  const CLAVE_ORDEN = { solicitud: a => a.sol, agendada: a => a.ag, visita: a => a.iso || a.fecha, compromiso: a => a.comp, vence: a => a.comp, ejecucion: a => a.ejec, dias: (a, d) => d.dias(a), vencidaHace: a => H - a.comp, resultado: (a, d) => d.ok(a) ? 1 : 0, estado: a => ESTADO_AG[a.estado][0] };
   const aNumero = t => t === '—' ? null : parseFloat(t.replace(/\./g, '').replace(',', '.'));
   const comparar = (x, y) => x == null || y == null ? (x == null) - (y == null) : typeof x === 'string' ? x.localeCompare(y, 'es', { numeric: true }) : x - y;
   function ordenar(lista, valor) {
@@ -1005,10 +1144,10 @@
     return lista.map(x => [valor(x), x]).sort(([a], [b]) => a == null || b == null ? comparar(a, b) : comparar(a, b) * dir).map(p => p[1]);
   }
   const cabProyecto = d => d.tipo === 'razon' ? d.cab : d.tipo === 'promedio' ? ['Agendas', 'Días promedio']
-    : d.tipo === 'meta' ? (d.conEspecifica ? ['Comprometidas', 'Ejecutadas', 'Volumen', 'Específica'] : ['Comprometidas', 'Ejecutadas', 'Cumplimiento']) : [d.unidad ? 'Accesos' : 'Agendas', '% del total'];
+    : d.tipo === 'meta' ? (d.conEspecifica ? ['Comprometidas', 'Ejecutadas', 'Volumen', 'Específica'] : ['Comprometidas', 'Ejecutadas', 'Cumplimiento']) : d.colProy ? ['Agendas sin cumplir'] : [d.unidad ? 'Accesos' : 'Agendas', '% del total'];
 
   const dlg = $('#dlg-detalle');
-  const V = { d: null, filas: [], base: 0, vista: 'proyectos', unico: false, vuelta: null, proy: '', q: '', pag: 1, col: '', asc: true };
+  const V = { d: null, filas: [], base: 0, vista: 'proyectos', unico: false, vuelta: null, proy: '', q: '', rol: '', pag: 1, col: '', asc: true, vida: null, lista: null };
   const celdaProyecto = p => `<span class="cell-2"><span class="cell-id">${esc(p.codigo)}</span><span class="meta">${esc(p.razonSocial)}</span></span>`;
 
   const SIN_COL = ['agendada', 'ejecucion', 'origen', 'error']; // columnas que el archivo real no trae
@@ -1016,37 +1155,60 @@
   function abrirDetalle(clave, corte) {
     const d = definirDetalle(clave, corte);
     if (!d) return;
-    if (REAL) d.cols = [...new Set(d.cols.map(k => k === 'solicitud' ? 'visita' : k))].filter(k => !SIN_COL.includes(k));
-    const orden = d.orden || ((a, b) => (d.ok ? d.ok(a) - d.ok(b) : 0) || (d.dias ? d.dias(b) - d.dias(a) : 0) || b.sol - a.sol || b.id - a.id);
+    if (REAL && d.cols) d.cols = [...new Set(d.cols.map(k => k === 'solicitud' ? 'visita' : k))].filter(k => !SIN_COL.includes(k));
+    const orden = d.orden || (d.ficha ? (a, b) => (fechaDe(b) || '9999').localeCompare(fechaDe(a) || '9999') || b.id - a.id : (a, b) => (d.ok ? d.ok(a) - d.ok(b) : 0) || (d.dias ? d.dias(b) - d.dias(a) : 0) || b.sol - a.sol || b.id - a.id);
     d.lista = d.lista.slice().sort(orden);
     // Solo los proyectos que explican el indicador: en los conteos, los que tienen esas agendas;
     // en los porcentajes, los que están bajo el 100%. Los promedios se forman con todos.
-    const todas = porProyecto(d), pct100 = d.tipo === 'razon' || d.tipo === 'meta';
+    // En las listas de agendas (d.ficha) cada fila ya dice su proyecto: no pasan por el resumen por proyecto.
+    const todas = d.ficha ? [{ p: PROY[d.lista[0] ? d.lista[0].proyectoId : ''] }] : porProyecto(d), pct100 = d.tipo === 'razon' || d.tipo === 'meta';
     V.unico = todas.length === 1; // un solo proyecto: el resumen sobra, se muestran sus agendas
-    Object.assign(V, { d, base: todas.length, filas: pct100 && !V.unico ? todas.filter(f => f.baja) : todas, proy: V.unico ? todas[0].p.id : '', q: '', pag: 1, col: '', asc: true, vuelta: null });
+    Object.assign(V, { d, base: todas.length, filas: pct100 && !V.unico ? todas.filter(f => f.baja) : todas, proy: V.unico && !d.ficha ? todas[0].p.id : '', q: '', rol: '', pag: 1, col: '', asc: true, vuelta: null, vida: null });
     V.vista = V.unico ? 'agendas' : 'proyectos';
     const filtros = [st.proyecto && PROY[st.proyecto].codigo, st.region, st.zona, st.tipo && (tipoLabel[st.tipo] || st.tipo)].filter(Boolean);
-    $('#det-titulo').textContent = d.titulo;
-    $('#det-ctx').textContent = [d.periodo || `Últimos ${st.periodo} días`, ...filtros].join(' · ');
+    d.ctx = [d.periodo || `Últimos ${st.periodo} días`, ...filtros].join(' · ');
     $('#det-valor').innerHTML = d.valor;
     $('#det-desc').textContent = d.desc;
+    const datos = (d.datos || []).filter(x => conDato(x[1]));
+    $('#det-datos').hidden = !datos.length;
+    $('#det-datos').innerHTML = datos.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('#det-q').value = '';
     pintarDetalle();
     if (!dlg.open) dlg.showModal();
   }
 
   function pintarDetalle() {
-    const { d, vista } = V, proyectos = vista === 'proyectos', q = sinTilde(V.q.trim());
+    const { d, vista } = V, proyectos = vista === 'proyectos', q = sinTilde(V.q.trim().replace(/^@/, ''));
     const halla = (...t) => !q || sinTilde(t.join(' ')).includes(q);
-    $('#det-q').placeholder = proyectos ? 'Buscar por código o cliente' : 'Buscar por agenda, acceso o comuna';
+    // La vida de una agenda ocupa el lugar de la lista
+    ['#det-resumen', '#det-buscar', '#det-tabla', '#det-pies'].forEach(s => { $(s).hidden = !!V.vida; });
+    $('#det-vida').hidden = !V.vida;
+    $('#det-exp').hidden = !!V.vida || proyectos;
+    $('#det-volver').lastChild.textContent = V.vida ? 'Volver a la lista' : 'Volver a proyectos';
+    if (V.vida) {
+      $('#det-rol').hidden = true;
+      $('#det-volver').hidden = $('#det-unico').hidden = false;
+      $('#det-unico').innerHTML = celdaProyecto(PROY[V.vida.proyectoId]);
+      pintarVida();
+      return;
+    }
+    $('#det-titulo').textContent = d.titulo;
+    $('#det-ctx').textContent = d.ctx;
+    // Tipo de trabajo: solo si la lista tiene más de uno
+    const roles = d.ficha ? ROLES.map(r => [r[0], d.lista.filter(a => a.rol === r[0]).length]).filter(r => r[1]) : [];
+    $('#det-rol').hidden = roles.length < 2;
+    $('#det-rol .segmented').innerHTML = roles.length < 2 ? '' : [['', d.lista.length], ...roles].map(([k, n], i) => `<input type="radio" id="det-rol-${i}" name="det-rol" value="${k}"${V.rol === k ? ' checked' : ''}><label for="det-rol-${i}">${k || 'Todos'}${k ? ` <b>${fmtN(n)}</b>` : ''}</label>`).join('');
+    $('#det-q').placeholder = proyectos ? (d.colProy ? `Buscar por código, cliente o ${d.colProy[0].toLowerCase()}` : 'Buscar por código o cliente') : d.uno ? 'Buscar por resultado, técnico o fecha' : d.ficha ? 'Buscar acceso, proyecto, cliente o zona' : 'Buscar por agenda, acceso o comuna';
     $('#det-volver').hidden = proyectos || V.unico;
-    $('#det-unico').hidden = proyectos;
-    $('#det-unico').innerHTML = proyectos ? '' : celdaProyecto(PROY[V.proy]);
+    $('#det-unico').hidden = proyectos || (d.ficha && !d.uno);
+    $('#det-unico').innerHTML = $('#det-unico').hidden ? '' : celdaProyecto(PROY[d.uno ? d.lista[0].proyectoId : V.proy]);
 
-    const valorProy = f => V.col === 'codigo' ? f.p.codigo : V.col === 'tipo' ? (tipoLabel[f.p.tipo] || f.p.tipo) : aNumero(f.celdas[+V.col]);
-    const valorAg = a => V.col === 'id' ? a.id : V.col === 'acceso' ? a.acceso : (CLAVE_ORDEN[V.col] || COLS[V.col][1])(a, d);
-    const todos = proyectos ? ordenar(V.filas.filter(f => halla(f.p.codigo, f.p.razonSocial)), valorProy)
-      : ordenar(d.lista.filter(a => a.proyectoId === V.proy && halla(a.id, a.acceso, a.comuna, a.zona, a.causa || '')), valorAg);
+    const colProy = d.colProy || ['Tipo de trabajo', p => tipoLabel[p.tipo] || p.tipo];
+    const valorProy = f => V.col === 'codigo' ? f.p.codigo : V.col === 'tipo' ? colProy[1](f.p) : aNumero(f.celdas[+V.col]);
+    const valorAg = a => d.ficha ? F_COLS[V.col][3](a) : V.col === 'id' ? a.id : V.col === 'acceso' ? a.acceso : (CLAVE_ORDEN[V.col] || COLS[V.col][1])(a, d);
+    const todos = proyectos ? ordenar(V.filas.filter(f => halla(f.p.codigo, f.p.razonSocial, d.colProy ? colProy[1](f.p) : '')), valorProy)
+      : ordenar(d.lista.filter(a => (d.ficha ? !V.rol || a.rol === V.rol : a.proyectoId === V.proy) && halla(textoFicha(a), fechaDe(a) ? fmtF(fechaDe(a)) : '')), valorAg);
+    V.todos = todos;
     const paginas = Math.max(1, Math.ceil(todos.length / POR_PAGINA));
     V.pag = Math.min(Math.max(1, V.pag), paginas);
     const desde = (V.pag - 1) * POR_PAGINA, pagina = todos.slice(desde, desde + POR_PAGINA);
@@ -1057,13 +1219,17 @@
     };
     let cab, cuerpo;
     if (proyectos) {
-      cab = tho('Proyecto', 'codigo', 'cm-det__proy') + tho('Tipo de trabajo', 'tipo') + cabProyecto(d).map((t, i) => tho(t, i, 'is-num')).join('');
+      cab = tho('Proyecto', 'codigo', 'cm-det__proy') + tho(colProy[0], 'tipo', d.colProy ? 'cm-det__porque' : '') + cabProyecto(d).map((t, i) => tho(t, i, 'is-num')).join('');
       cuerpo = pagina.map(f => {
         const hay = f.as.length > 0;
         const nums = f.celdas.map((v, i) => `<td class="is-num${i === f.celdas.length - 1 ? ' is-clave' : ''}">${v}</td>`).join('');
         const cod = hay ? `<span class="cell-2"><button type="button" class="cm-det__link cell-id" aria-label="Ver ${d.unidad ? 'los accesos' : 'las agendas'} de ${esc(f.p.codigo)}">${esc(f.p.codigo)}</button><span class="meta">${esc(f.p.razonSocial)}</span></span>` : celdaProyecto(f.p);
-        return `<tr${hay ? ` class="row" data-proy="${f.p.id}"` : ''}><td>${cod}</td><td>${esc(tipoLabel[f.p.tipo] || f.p.tipo)}</td>${nums}</tr>`;
+        return `<tr${hay ? ` class="row" data-proy="${f.p.id}"` : ''}><td>${cod}</td><td${d.colProy ? ' class="cm-det__porque"' : ''}>${esc(colProy[1](f.p))}</td>${nums}</tr>`;
       });
+    } else if (d.ficha) {
+      const cols = colsFicha(d).map(k => [k, ...F_COLS[k]]);
+      cab = cols.map(([k, t, cls]) => tho(t, k, cls)).join('');
+      cuerpo = pagina.map(a => `<tr class="row" data-agenda="${a.id}">${cols.map(([, , cls, celda]) => `<td class="${cls}">${celda(a)}</td>`).join('')}</tr>`);
     } else {
       const cols = d.cols.map(k => COLS[k]);
       const celda = (a, [, f, c]) => {
@@ -1073,16 +1239,17 @@
       };
       cab = tho('Agenda', 'id', 'cm-det__id') + tho('Acceso', 'acceso')
         + cols.map(([t, , c], i) => tho(t, d.cols[i], c === 'num' ? 'is-num' : c === 'texto' ? 'cm-det__texto' : c === 'html' ? 'cm-det__estado' : '')).join('');
-      cuerpo = pagina.map(a => `<tr><td class="cell-id">${a.id}</td><td><span class="cell-2"><span>@${esc(a.acceso)}</span><span class="meta">${esc(a.comuna)}</span></span></td>${cols.map(k => celda(a, k)).join('')}</tr>`);
+      cuerpo = pagina.map(a => `<tr class="row" data-agenda="${a.id}"><td><button type="button" class="cm-det__link cell-id" aria-label="Ver la vida de la agenda ${a.id}">${a.id}</button></td><td><span class="cell-2"><span>@${esc(a.acceso)}</span><span class="meta">${esc(a.comuna)}</span></span></td>${cols.map(k => celda(a, k)).join('')}</tr>`);
     }
     $('#det-tabla').innerHTML = pagina.length
-      ? `<table class="table cm-det__tabla"><caption class="sr-only">${esc(d.titulo)}: ${proyectos ? 'proyectos' : 'agendas'}</caption><thead><tr>${cab}</tr></thead><tbody>${cuerpo.join('')}</tbody></table>`
+      ? `<table class="table cm-det__tabla${!proyectos && d.ficha ? ` cm-f${d.uno ? ' cm-f--uno' : ''}` : ''}"><caption class="sr-only">${esc(d.titulo)}: ${proyectos ? 'proyectos' : 'agendas'}</caption><thead><tr>${cab}</tr></thead><tbody>${cuerpo.join('')}</tbody></table>`
       : `<p class="cm-vacio">${q ? `Sin resultados para “${esc(V.q.trim())}”` : proyectos && V.base ? 'Todos los proyectos están al 100%' : 'No hay agendas en este indicador'}</p>`;
     $('#det-tabla').scrollTop = 0;
     $('#det-pie').textContent = todos.length
       ? `${fmtN(desde + 1)}–${fmtN(desde + pagina.length)} de ${fmtN(todos.length)} ${proyectos ? plural(todos.length, 'proyecto', 'proyectos') : plural(todos.length, ...(d.unidad || ['agenda', 'agendas']))}` : '';
     $('#det-ant').disabled = V.pag === 1; $('#det-sig').disabled = V.pag === paginas;
     $('#det-pager').hidden = paginas === 1;
+    $('#det-exp').disabled = !todos.length;
   }
 
   document.addEventListener('click', e => { const b = e.target.closest('[data-detalle]'); if (b) abrirDetalle(b.dataset.detalle); });
@@ -1096,6 +1263,8 @@
       $(`#det-tabla [data-col="${col}"]`).focus();
       return;
     }
+    const ag = e.target.closest('[data-hito], tr[data-agenda]');
+    if (ag) { verVida(ag.dataset.hito || ag.dataset.agenda); return; }
     const fila = e.target.closest('tr[data-proy]');
     if (!fila) return;
     V.vuelta = { q: V.q, pag: V.pag, col: V.col, asc: V.asc }; // para volver a la lista tal como estaba
@@ -1104,7 +1273,17 @@
     pintarDetalle();
     $('#det-volver').focus();
   });
+  $('#det-rol').addEventListener('change', e => { V.rol = e.target.value; V.pag = 1; pintarDetalle(); $('#det-rol input:checked').focus(); });
+  $('#det-exp').addEventListener('click', () => descargar(V.d.archivo || sinTilde(V.d.titulo).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), [EXPORTA.map(c => c[0]), ...V.todos.map(a => EXPORTA.map(c => c[1](a)))]));
   $('#det-volver').addEventListener('click', () => {
+    if (V.vida) { // de la vida de la agenda a la lista, en el mismo punto
+      V.vida = null;
+      pintarDetalle();
+      $('#det-tabla').scrollTo(V.lista.x, V.lista.y);
+      const b = $(`#det-tabla tr[data-agenda="${V.lista.id}"] button`);
+      if (b) b.focus({ preventScroll: true });
+      return;
+    }
     const proy = V.proy;
     Object.assign(V, { vista: 'proyectos', proy: '' }, V.vuelta);
     $('#det-q').value = V.q;
@@ -1140,7 +1319,7 @@
   }
   const leyenda = (id, filas) => { $('#ley-' + id).innerHTML = filas.map(([n, v]) => `<li><span class="cm-punto" style="background:var(${v})"></span>${n}</li>`).join(''); };
   const porDia = lista => { const g = {}; lista.forEach(a => { if (a.dia != null) (g[a.dia] = g[a.dia] || []).push(a); }); return g; };
-  const verLista = (titulo, dia, lista, extra) => { if (lista.length) abrirDetalle('lista', Object.assign({ titulo, periodo: dia, lista, cols: ['cluster', 'rol', 'res', 'estado'] }, extra)); };
+  const verLista = (titulo, dia, lista, extra) => { if (lista.length) abrirDetalle('lista', Object.assign({ titulo, periodo: dia, lista }, extra)); };
   const estiloValor = (color, px) => ({ color, fontSize: (px || 12) + 'px', fontWeight: '700', textOutline: 'none' });
 
   /* --- Arrastre: accesos con una visita anterior que siguen abiertos al empezar el día --- */
@@ -1163,7 +1342,7 @@
     ['siguen', 'Continuidad o retoma', '--arr-siguen', 'Visitas de accesos que ya tenían una anterior.'],
     ['hab', 'Habilitaciones diarias', '--arr-hab', 'Habilitaciones terminadas ese día.']
   ];
-  const DESC_ARR = 'Accesos con una visita anterior y sin cierre al empezar el día.';
+  const LISTA_ARR = { desc: 'Accesos con una visita anterior y sin cierre al empezar el día. Cada uno con su última agenda.', unidad: UN_ACCESO, orden: (a, b) => a.dia - b.dia || a.id - b.id }; // primero lo que más espera
   function gArrastre(c) {
     const dias = ventana('arr', '#ch-arr', conDatosDesde(c.r)[0], H), v = arrastre(c.lista, st.rolArr, dias);
     const conDatos = v.some(x => x.previas.length || x.nuevas.length || x.siguen.length);
@@ -1173,7 +1352,7 @@
       ${c.lista.length && c.r[0] > PRIMERO ? cambio(n, ini.previas.length, -1).replace('vs. período anterior', `en ${st.periodo} días`) : ''}`;
     if (!conDatos) { sinDatos('ch-arr', 'Sin agendas ni accesos en arrastre'); return; }
     const y = v.map(x => x.previas.length), min = Math.min(...y), max = Math.max(...y), alto = Math.max(4, max - min);
-    const verArr = i => verLista('Accesos en arrastre', `Al inicio del ${fmtF(HAB[dias[i]])}`, v[i].previas, { desc: DESC_ARR, unidad: UN_ACCESO, cols: ['cluster', 'dia', 'nVisita', 'rol', 'res'] });
+    const verArr = i => verLista('Accesos en arrastre', `Al inicio del ${fmtF(HAB[dias[i]])}`, v[i].previas, LISTA_ARR);
     const tono = d => d > 0 ? [css('--warning-200'), css('--warning-900')] : d < 0 ? [css('--success-200'), css('--success-800')] : [css('--neutral-200'), C.t2];
     // Un bloque por día (arrastre, agendas, habilitaciones y fecha). La línea une los bloques y el cambio va sobre ella, entre un día y el siguiente
     const HUECO = 16, cat = $('#ch-arr').clientWidth / dias.length, ancho = Math.min(26, (cat - HUECO) * .42), angosto = cat < 82;
@@ -1260,7 +1439,7 @@
   /* --- Resumen de resultados: cómo terminaron las visitas del período, de más a menos --- */
   const verResultado = k => {
     const c = calcular();
-    verLista(RESULT[k][0], `Últimos ${st.periodo} días`, c.lista.filter(a => a.res === k && a.dia >= c.r[0] && a.dia <= H), { desc: RESULT[k][2], cols: ['cluster', 'dia', 'rol', 'estado'] });
+    verLista(RESULT[k][0], `Últimos ${st.periodo} días`, c.lista.filter(a => a.res === k && a.dia >= c.r[0] && a.dia <= H), { desc: RESULT[k][2] });
   };
   function gResumen(c) {
     // Las de hoy que siguen agendadas todavía no tienen resultado: no entran
@@ -1368,10 +1547,14 @@
   // Archivo que Excel abre directo: separado por punto y coma, con lo que se ve filtrado y ordenado
   function exportar(id) {
     const T = TABLAS[id], cols = T.cols.flatMap(c => c[0] === 'proy' ? [c, ['cliente', 'Cliente', '', f => f.p.razonSocial]] : [c]);
-    const txt = [cols.map(c => c[1]), ...filasTabla(T).map(f => cols.map(c => c[3](f)))].map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+    descargar(T.archivo, [cols.map(c => c[1]), ...filasTabla(T).map(f => cols.map(c => c[3](f)))]);
+  }
+  function descargar(archivo, filas) {
+    const celda = v => String(v === '—' ? '' : v).replace(/^[=+@-]/, "'$&").replace(/"/g, '""'); // un texto que parte con = u otro signo no debe leerse como fórmula
+    const txt = filas.map(l => l.map(v => `"${celda(v)}"`).join(';')).join('\r\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/csv;charset=utf-8' }));
-    a.download = `${T.archivo}_${HOY}.csv`; a.click();
+    a.download = `${archivo}_${HOY}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   Object.keys(TABLAS).forEach(id => {
@@ -1382,7 +1565,7 @@
     $('#tabla-' + id).addEventListener('click', e => {
       const o = e.target.closest('[data-col]'), f = e.target.closest('[data-acceso]');
       if (o) { const k = o.dataset.col, num = o.closest('th').classList.contains('is-num'); Object.assign(T, { asc: T.col === k ? !T.asc : !num, col: k, pag: 1 }); pintarTabla(id); $(`#tabla-${id} [data-col="${k}"]`).focus(); }
-      else if (f) abrirDetalle('acceso:' + f.dataset.acceso);
+      else if (f) abrirDetalle('acceso:' + f.dataset.acceso + (id === 'band' ? '|PEXT' : ''));
     });
     $('#pager-' + id).addEventListener('click', e => {
       const b = e.target.closest('[data-pagina]'); if (!b) return;
@@ -1401,7 +1584,7 @@
   }));
   $('#arr-hoy').addEventListener('click', e => {
     if (!e.target.closest('[data-arrastre]')) return;
-    verLista('Accesos en arrastre', `Al inicio del ${fmtF(HAB[H])}`, arrastre(calcular().lista, st.rolArr, [H])[0].previas, { desc: DESC_ARR, unidad: UN_ACCESO, cols: ['cluster', 'dia', 'nVisita', 'rol', 'res'] });
+    verLista('Accesos en arrastre', `Al inicio del ${fmtF(HAB[H])}`, arrastre(calcular().lista, st.rolArr, [H])[0].previas, LISTA_ARR);
   });
   $('#rol-arr').addEventListener('change', e => { st.rolArr = e.target.value; gArrastre(calcular()); });
   // Al cambiar el ancho caben más o menos días
@@ -1462,7 +1645,7 @@
     $('#cm-anuncio').textContent = `${fmtN(c.gestion.total)} solicitudes en los últimos ${st.periodo} días`;
     renderAviso(c);
     renderAuto(c); renderGestion(c); renderTiempos(c); renderHero(c);
-    gEvolucion(c); gPlan(c); gCausas(c); gDimension(c);
+    gEvolucion(c); gPlan(c); gPorQue(c); gDimension(c);
     gArrastre(c); gResultados(c); gResumen(c); renderCluster(c); renderBandeja(); renderRanking();
     if (REAL) SIN_DATO.forEach(k => $$(`#main [data-detalle="${k}"]`).forEach(b => { if (b.classList.contains('cm-ver')) b.remove(); else b.disabled = true; }));
   }
@@ -1609,6 +1792,10 @@
   $$('input[name="dim"]').forEach(i => i.addEventListener('change', () => {
     st.dim = i.value; LISTAS.dim.q = ''; LISTAS.dim.pag = 1; $('#q-dim').value = '';
     gDimension(calcular());
+  }));
+  $$('input[name="porque"]').forEach(i => i.addEventListener('change', () => {
+    st.porque = i.value; LISTAS.causas.q = ''; LISTAS.causas.pag = 1; $('#q-causas').value = '';
+    gPorQue(calcular());
   }));
   // Buscador y paginador de cada lista
   Object.keys(LISTAS).forEach(id => {

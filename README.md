@@ -13,13 +13,17 @@ La barra superior lleva a cada sección y marca en cuál se está.
 1. **Control de automatización:** éxito de la sincronización con el Centro de operaciones, sincronizadas, pendientes, errores de carga y última actualización.
 2. **Arrastre de agendas:** accesos arrastrados al inicio de cada día y cuánto cambian de un día a otro, junto a las agendas nuevas, las de continuidad o retoma y las habilitaciones.
 3. **Gestión de agendas:** solicitudes por estado, tiempo de gestión (solicitud → agendamiento → ejecución) y planificadas, ejecutadas y adicionadas.
-4. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; evolución diaria, semanal o mensual; cumplimiento por proyecto, región, zona o tipo de trabajo, y causas de incumplimiento. Los porcentajes tienen un tope de 100 %.
+4. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; evolución diaria, semanal o mensual; cumplimiento por proyecto, región, zona o tipo de trabajo, y proyectos sin cumplir por responsabilidad y causa (las mismas de Nexo GIT). Los porcentajes tienen un tope de 100 %.
 5. **Resultados de visitas:** visitas de cada día por rol o por resultado, y resumen de resultados.
 6. **Clústeres y accesos:** agendas por clúster (C1 a C8, con alerta si hay agendas en C5 a C8), bandeja de arrastre y ranking de accesos con más visitas, con buscador y exportación.
 
 Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan el tablero; la evolución del cumplimiento mantiene su propio rango, que se elige en su selector. El filtro de proyecto tiene buscador por código o cliente y, al bajar, los filtros aplicados quedan a la vista bajo la barra. Los indicadores principales muestran el cambio frente al período anterior.
 
-Al presionar un indicador se abre un detalle con sus proyectos y, al elegir uno, sus agendas. En los indicadores de porcentaje solo aparecen los proyectos que están bajo el 100 %.
+Los gráficos con la etiqueta **Nuevo** vienen de Planificación de agendas.
+
+Al presionar un indicador se abre un detalle con sus proyectos y, al elegir uno, sus agendas. En los indicadores de porcentaje solo aparecen los proyectos que están bajo el 100 %. En los gráficos nuevos el detalle abre directo en las agendas, con buscador, filtro por tipo de trabajo y exportación.
+
+Al presionar una agenda se ve su vida: estado, resultado RED y gestión B2B, el recorrido de visitas del acceso y los datos de la visita, el lugar y los responsables.
 
 La meta de SLA de 95 % es un supuesto del prototipo (`META_SLA` en `js/cuadro.js`), por confirmar con negocio.
 

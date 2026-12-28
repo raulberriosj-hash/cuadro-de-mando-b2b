@@ -58,6 +58,7 @@
 
 /* --- Navegación por secciones, en el encabezado fijo --- */
 .cm-nav { position: relative; display: flex; align-self: stretch; margin-left: auto; margin-right: calc(var(--space-3) * -1); overflow-x: auto; scrollbar-width: none; }
+.topbar:not(.is-doble) .cm-nav { max-width: 100%; }
 .cm-body .topbar { position: relative; z-index: 5; border-bottom: 1px solid transparent; transition: border-color .15s, box-shadow .15s; }
 .cm-body .topbar.is-fija { border-bottom-color: var(--border-strong); box-shadow: 0 6px 12px -8px rgb(6 27 55 / .25); }
 .cm-nav::-webkit-scrollbar { display: none; }
@@ -78,6 +79,7 @@
   .topbar.is-doble .cm-nav a { gap: 4px; padding: 0 var(--space-2); }
   .topbar.is-doble .cm-nav a::after { left: var(--space-2); right: var(--space-2); }
 }
+#main { position: relative; } /* contiene los textos ocultos para lector de pantalla: si no, estiran la página */
 #main [tabindex="-1"]:focus, #main [tabindex="-1"]:focus-visible { outline: none !important; box-shadow: none !important; }
 
 /* Filtros aplicados: fila bajo la barra, solo al bajar y si hay alguno. No empuja el contenido */
@@ -110,6 +112,15 @@ button.cm-chip { font: inherit; }
 .cm-combo__lista [role="option"].is-marcada { background: var(--background-tertiary); }
 .cm-combo__lista [aria-selected="true"] b { color: var(--text-brand); }
 .cm-combo__nada { padding: var(--space-3); font-size: var(--font-size-xs); color: var(--text-tertiary); }
+
+/* Origen: marca los gráficos que vienen del tablero Planificación de agendas */
+.cm-titulo { position: relative; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.cm-origen { position: relative; display: inline-flex; align-items: center; flex: none; height: 24px; padding: 0 var(--space-1); border: 0; border-radius: 6px; background: transparent; cursor: help; }
+.cm-origen__e { padding: 1px 6px; border-radius: 6px; background: var(--corporate-100); color: var(--corporate-800); font-size: 11px; font-weight: var(--font-weight-semibold); line-height: 16px; }
+.cm-origen:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -1px; }
+.cm-origen__t { position: absolute; left: 0; top: calc(100% + 4px); z-index: 10; padding: 6px var(--space-3); border-radius: 6px; background: var(--blue-support-900); color: var(--text-inverse);
+  font-size: var(--font-size-xs); font-weight: var(--font-weight-regular); line-height: 1.33; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity .12s; pointer-events: none; }
+.cm-origen:hover .cm-origen__t, .cm-origen:focus .cm-origen__t { opacity: 1; visibility: visible; }
 
 /* --- Filtro global: controles en píldora sobre el fondo de la página --- */
 .cm-filtros {
@@ -185,7 +196,7 @@ button.cm-chip { font: inherit; }
 .cm-row--cumplimiento { grid-template-columns: minmax(488px, 424fr) minmax(0, 680fr); }
 .cm-col { display: flex; flex-direction: column; gap: var(--space-6); min-width: 0; }
 .cm-col > .card { flex: 1 1 auto; }
-.cm-row--detalle { grid-template-columns: minmax(0, 770fr) minmax(0, 510fr); }
+.cm-row--detalle { grid-template-columns: minmax(0, 680fr) minmax(0, 600fr); }
 .cm-punto { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; }
 
 /* --- Tarjeta de gráfico --- */
@@ -352,7 +363,7 @@ button.cm-dato, button.cm-alerta { gap: 6px; padding: 0 var(--space-3) 0 10px; }
 .cm-orden:focus-visible { outline: 3px solid var(--border-focus); outline-offset: 0; }
 
 /* --- Modal de detalle --- */
-.cm-det { width: 1040px; height: min(820px, calc(100vh - var(--space-16))); overflow: hidden; }
+.cm-det { width: 1120px; height: min(820px, calc(100vh - var(--space-16))); overflow: hidden; }
 .cm-det__caja { display: flex; flex-direction: column; width: 100%; min-height: 0; }
 .cm-det__titulo { font-size: var(--font-size-lg); line-height: 1.4; font-weight: var(--font-weight-bold); }
 .cm-det__btn {
@@ -387,12 +398,84 @@ button.cm-dato, button.cm-alerta { gap: 6px; padding: 0 var(--space-3) 0 10px; }
 .cm-det__id { width: 92px; }
 .cm-det__texto { width: 200px; }
 .cm-det__estado { width: 144px; }
+.cm-det__porque { width: 52%; }
+.cm-det__tabla td.cm-det__porque { white-space: normal; line-height: 1.3; }
 .cm-det__tabla td.cm-det__causa { white-space: normal; line-height: 1.3; font-size: var(--font-size-xs); }
 .cm-det__pie { padding: var(--space-3) var(--space-6); border-top: 1px solid var(--border-default); }
 .cm-res { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
 .cm-res .ic { width: 16px; height: 16px; }
 .cm-res--ok { color: var(--text-success); }
 .cm-res--err { color: var(--text-error); }
+
+/* Ficha del acceso: sus datos fijos, una sola vez arriba de sus visitas */
+.cm-det__datos { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); margin-left: auto; }
+.cm-det__datos dt, .cm-vida__estado h3 { font-size: var(--font-size-xs); font-weight: var(--font-weight-regular); color: var(--text-secondary); }
+.cm-det__datos dd { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.cm-det fieldset { position: relative; min-width: 0; }
+.cm-det .segmented { max-width: 100%; border-radius: var(--radius-md); }
+.cm-det .segmented label { display: inline-flex; align-items: center; border-radius: calc(var(--radius-md) - 2px); white-space: nowrap; }
+.cm-det .segmented b { margin-left: 4px; font-variant-numeric: tabular-nums; }
+.cm-det__exp { margin-left: auto; }
+.cm-det__unico:not([hidden]) ~ .cm-det__exp { margin-left: 0; }
+.cm-det .is-nada { color: var(--text-secondary); font-weight: var(--font-weight-regular); }
+
+/* Listas de agendas: el dato principal arriba y su contexto abajo */
+.cm-f { table-layout: fixed; width: 100%; }
+.cm-f td { height: 56px; }
+.cm-f__1 { font-weight: var(--font-weight-semibold); }
+.cm-f__acc { width: 132px; }
+.cm-f__fecha { width: 126px; }
+.cm-f__rol { width: 116px; }
+.cm-f__estado { width: 132px; }
+.cm-f__jefe { width: 156px; }
+.cm-f__n { width: 88px; }
+.cm-f__tec { width: 220px; }
+.cm-f td.cm-f__proy .cm-f__1, .cm-f td.cm-f__fecha .cm-f__1, .cm-f td.cm-f__rol .cm-f__1, .cm-f td.cm-f__tec .cm-f__1, .cm-f td.cm-f__jefe .cm-f__1 { font-weight: var(--font-weight-regular); }
+.cm-f .cell-2 > * { white-space: nowrap; }
+.cm-f .cm-det__link { align-self: auto; }
+
+/* --- Vida de la agenda --- */
+.cm-vida { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: var(--space-5) var(--space-6) var(--space-6); border-top: 1px solid var(--border-default); }
+.cm-vida:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -3px; }
+.cm-det dl, .cm-det dd, .cm-vida ol { margin: 0; padding: 0; list-style: none; }
+.cm-vida h3 { font-size: var(--font-size-sm); font-weight: var(--font-weight-bold); }
+.cm-vida__estado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr); border-radius: var(--radius-md); background: var(--background-secondary); }
+.cm-vida__estado > section { display: flex; flex-direction: column; gap: 6px; padding: var(--space-4) var(--space-5); }
+.cm-vida__estado > section + section { border-left: 1px solid var(--border-default); }
+.cm-vida .cm-vida__estado h3 { font-size: var(--font-size-xs); font-weight: var(--font-weight-regular); }
+.cm-vida__dato { font-weight: var(--font-weight-bold); }
+.cm-vida__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-8); margin-top: var(--space-6); align-items: start; }
+.cm-vida__recorrido header { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 var(--space-3); margin-bottom: var(--space-3); }
+.cm-hito { position: relative; padding-left: 26px; }
+.cm-hito::before { content: ""; position: absolute; left: 6px; top: 0; bottom: 0; width: 2px; background: var(--border-default); }
+.cm-hito:first-child::before { top: 18px; }
+.cm-hito:last-child::before { bottom: auto; height: 18px; }
+.cm-hito:only-child::before { display: none; }
+.cm-hito__punto { position: absolute; left: 1px; top: 13px; width: 12px; height: 12px; border: 2px solid var(--background-primary); border-radius: 50%; background: var(--punto); }
+.cm-hito__caja {
+  position: relative; display: block; width: 100%; padding: var(--space-2) 128px var(--space-2) var(--space-3); border: 1px solid transparent; border-radius: var(--radius-md);
+  background: transparent; color: inherit; font: inherit; text-align: left;
+}
+button.cm-hito__caja { cursor: pointer; }
+button.cm-hito__caja:hover { background: var(--background-tertiary); }
+button.cm-hito__caja:focus-visible { outline: 3px solid var(--border-focus); outline-offset: -1px; }
+.cm-hito.is-actual { padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.cm-hito.is-actual .cm-hito__punto { top: 17px; }
+.cm-hito.is-actual .cm-hito__caja { border-color: var(--border-brand); background: var(--background-brand-subtle); }
+.cm-hito__fila { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); font-variant-numeric: tabular-nums; }
+.cm-hito__res, .cm-hito__obs { display: block; font-size: var(--font-size-xs); color: var(--text-secondary); }
+.cm-hito__caja > .ar-agenda-state { position: absolute; top: 9px; right: var(--space-3); }
+.cm-vida .cm-pasos { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-top: var(--space-3); margin-right: -112px; padding: var(--space-3) 0 var(--space-1); border-top: 1px solid var(--border-default); }
+.cm-pasos li { display: flex; flex-direction: column; font-size: var(--font-size-xs); }
+.cm-pasos span { color: var(--text-secondary); }
+.cm-pasos b { font-weight: var(--font-weight-semibold); font-variant-numeric: tabular-nums; }
+.cm-vida__datos { display: flex; flex-direction: column; gap: var(--space-5); }
+.cm-vida__grupo { display: flex; flex-direction: column; gap: var(--space-2); }
+.cm-vida__grupo + .cm-vida__grupo { padding-top: var(--space-5); border-top: 1px solid var(--border-default); }
+.cm-vida__grupo dl > div { display: grid; grid-template-columns: 152px minmax(0, 1fr); gap: var(--space-3); padding: 3px 0; }
+.cm-vida__grupo dt { color: var(--text-secondary); }
+.cm-vida__grupo dd { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.cm-vida__texto { white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
 
 /* --- Alerta de clústeres sin uso (C5 a C8) --- */
 .cm-aviso--alerta { flex: none; border-color: var(--error-300); background: var(--error-50); }
@@ -578,4 +661,61 @@ button.cm-dato, button.cm-alerta { gap: 6px; padding: 0 var(--space-3) 0 10px; }
   .cm-sla__dato.cm-con-ver { min-width: 0; padding-right: 0; }
   .cm-sla__dato + .cm-sla__dato { margin-left: var(--space-3); padding-left: var(--space-3); }
   .cm-sla__dato dd { font-size: var(--font-size-xl); white-space: nowrap; }
+}
+
+/* En el teléfono la aclaración parte desde el título, para que no se salga de la tarjeta */
+@media (max-width: 767px) {
+  .cm-origen { position: static; padding-right: 0; }
+  .cm-titulo:has(> h3) { display: block; } /* la etiqueta sigue a la última palabra del título */
+  .cm-titulo > h3 { display: inline; }
+  .cm-titulo > h3 + .cm-origen { vertical-align: middle; margin-top: -2px; }
+  .cm-sec__title { font-size: 18px; }
+}
+
+/* En pantallas angostas cada agenda es una tarjeta: sin scroll lateral */
+@media (max-width: 767px) {
+  .cm-det { max-width: calc(100vw - var(--space-4)); max-height: calc(100vh - var(--space-4)); height: calc(100vh - var(--space-4)); }
+  .cm-det .dialog__head, .cm-det__barra, .cm-det__pie { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .cm-det__resumen { padding-left: var(--space-4); padding-right: var(--space-4); }
+  .cm-det__datos { margin-left: 0; }
+  .cm-det fieldset { max-width: 100%; }
+  .cm-det .segmented { overflow-x: auto; }
+  .cm-det__exp { margin-left: 0; }
+  .cm-f { display: block; min-width: 0; }
+  .cm-f thead { display: none; }
+  .cm-f tbody { display: block; }
+  .cm-f tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-default); }
+  .cm-f td, .cm-f td:first-child, .cm-f td:last-child { width: auto; height: auto; padding: 0; border: 0; }
+  .cm-f td.cm-f__acc, .cm-f td.cm-f__n { order: 0; }
+  .cm-f td.cm-f__estado { order: 1; justify-self: end; }
+  .cm-f td.cm-f__proy, .cm-f td.cm-f__res { order: 2; grid-column: 1 / -1; }
+  .cm-f td.cm-f__fecha, .cm-f td.cm-f__rol, .cm-f td.cm-f__tec { order: 3; }
+  .cm-f td.cm-f__jefe { order: 4; grid-column: 1 / -1; }
+  .cm-f .cm-f__res .meta { white-space: normal; }
+  .cm-f__n .cm-det__link::before { content: "Visita "; }
+  .cm-vida { padding: var(--space-4); }
+  .cm-vida__estado, .cm-vida__cols { grid-template-columns: minmax(0, 1fr); }
+  .cm-vida__estado > section { padding: var(--space-3) var(--space-4); }
+  .cm-vida__estado > section + section { border-left: 0; border-top: 1px solid var(--border-default); }
+  .cm-vida__cols { gap: var(--space-6); margin-top: var(--space-5); }
+}
+
+/* En tablet, cada agenda ocupa dos niveles en vez de aplastar sus columnas */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .cm-det__barra { flex-wrap: wrap; }
+  .cm-det__buscar { flex: 1 1 260px; }
+  .cm-det fieldset { flex: none; }
+  .cm-vida__cols { gap: var(--space-6); }
+  .cm-f__tec { width: 140px; }
+  .cm-vida__grupo dl > div { grid-template-columns: 128px minmax(0, 1fr); }
+  .cm-f:not(.cm-f--uno), .cm-f:not(.cm-f--uno) tbody { display: block; }
+  .cm-f:not(.cm-f--uno) thead { display: none; }
+  .cm-f:not(.cm-f--uno) tr {
+    display: grid; grid-template: "acc proy res estado" auto "fecha jefe rol rol" auto / 120px minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+    gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-6); border-bottom: 1px solid var(--border-default);
+  }
+  .cm-f:not(.cm-f--uno) td, .cm-f:not(.cm-f--uno) td:first-child, .cm-f:not(.cm-f--uno) td:last-child { width: auto; height: auto; padding: 0; border: 0; }
+  .cm-f td.cm-f__acc { grid-area: acc; } .cm-f td.cm-f__proy { grid-area: proy; } .cm-f td.cm-f__res { grid-area: res; }
+  .cm-f:not(.cm-f--uno) td.cm-f__estado { grid-area: estado; justify-self: end; }
+  .cm-f td.cm-f__fecha { grid-area: fecha; } .cm-f td.cm-f__rol { grid-area: rol; } .cm-f td.cm-f__jefe { grid-area: jefe; }
 }
