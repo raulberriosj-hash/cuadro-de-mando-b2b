@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=68">
+  <link rel="stylesheet" href="css/cuadro.css?v=71">
 </head>
 <body class="body-small cm-body">
   <script>/* el menú aparece ya contraído o expandido, sin saltar al cargar */ try { if (localStorage.getItem('nexo-sb') !== '0') document.body.classList.add('sb-collapsed'); } catch (e) { document.body.classList.add('sb-collapsed'); }</script>
@@ -74,6 +74,8 @@
     <symbol id="i-timer" viewBox="0 0 24 24"><path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/></symbol>
     <symbol id="i-repeat" viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
     <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></symbol>
+    <symbol id="i-persona-check" viewBox="-1.6 -.75 18 18"><g stroke-width="1.5"><circle cx="7.3" cy="4.5" r="3.75"/><path d="M11.05 15.75h-8.8a1.5 1.5 0 0 1-1.49-1.69l.29-2.34a2.25 2.25 0 0 1 2.24-1.97h.26M11.05 11.63l1.13 1.12 1.87-2.25"/></g></symbol>
+    <symbol id="i-orden" viewBox="0 0 24 24"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></symbol>
     <symbol id="i-list-checks" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></symbol>
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
@@ -132,13 +134,13 @@
     <header class="topbar" id="cm-topbar">
       <h1 class="topbar__title">Cuadro de mando · Agenda de red</h1>
       <nav class="cm-nav" id="cm-nav" aria-label="Secciones del cuadro de mando">
-        <a href="#s-arrastre" aria-current="true">Arrastre</a>
-        <a href="#s-gestion">Gestión</a>
-        <a href="#s-cumplimiento">Cumplimiento</a>
-        <a href="#s-resultados">Resultados</a>
-        <a href="#s-accesos">Clústeres</a>
-        <a href="#t-band">Bandeja</a>
-        <a href="#t-rank">Ranking</a>
+        <a href="#s-arrastre" aria-current="true"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg>Arrastre</a>
+        <a href="#s-gestion"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg>Gestión</a>
+        <a href="#s-cumplimiento"><svg class="ic" aria-hidden="true"><use href="#i-persona-check"/></svg>Cumplimiento</a>
+        <a href="#s-resultados"><svg class="ic" aria-hidden="true"><use href="#i-bar-chart"/></svg>Resultados</a>
+        <a href="#s-accesos"><svg class="ic" aria-hidden="true"><use href="#i-list-checks"/></svg>Clústeres</a>
+        <a href="#t-band"><svg class="ic" aria-hidden="true"><use href="#i-inbox"/></svg>Bandeja</a>
+        <a href="#t-rank"><svg class="ic" aria-hidden="true"><use href="#i-orden"/></svg>Ranking</a>
       </nav>
     </header>
 
@@ -425,7 +427,7 @@
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=78"></script>
+  <script src="js/cuadro.js?v=79"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
   <script src="js/simulador.js?v=11"></script>
 </body>

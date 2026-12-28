@@ -1514,7 +1514,7 @@
   });
   pag.addEventListener('scroll', ubicar, { passive: true });
   // Si no cabe junto al título, pasa a su propia fila
-  new ResizeObserver(([o]) => $('#cm-topbar').classList.toggle('is-doble', o.contentRect.width < 890)).observe($('#cm-topbar'));
+  new ResizeObserver(([o]) => $('#cm-topbar').classList.toggle('is-doble', o.contentRect.width < 1050)).observe($('#cm-topbar'));
 
   $('#cm-limpiar').addEventListener('click', () => {
     ['proyecto', 'region', 'zona', 'tipo'].forEach(k => { st[k] = ''; form.elements[k].value = ''; });
