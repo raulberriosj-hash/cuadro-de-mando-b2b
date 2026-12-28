@@ -8,10 +8,14 @@ Abre `cuadro-de-mando.html` en el navegador. Necesita conexión a internet para 
 
 ## Qué muestra
 
+La barra superior lleva a cada sección y marca en cuál se está.
+
 1. **Control de automatización:** éxito de la sincronización con Tigo, sincronizadas, pendientes, errores de carga y última actualización.
-2. **Gestión de agendas:** solicitudes por estado, tiempo de gestión (solicitud → agendamiento → ejecución) y planificadas, ejecutadas y adicionadas.
-3. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; y evolución diaria, semanal o mensual del volumen y la agenda específica. Los porcentajes de cumplimiento tienen un tope de 100 %.
-4. **Dónde y por qué se incumple:** cumplimiento por proyecto (por código CHI-), región, zona o tipo de trabajo, y causas de incumplimiento. Ambas listas tienen buscador y paginación de 10 elementos.
+2. **Arrastre de agendas:** accesos arrastrados al inicio de cada día y cuánto cambian de un día a otro, junto a las agendas nuevas, las de continuidad o retoma y las habilitaciones.
+3. **Gestión de agendas:** solicitudes por estado, tiempo de gestión (solicitud → agendamiento → ejecución) y planificadas, ejecutadas y adicionadas.
+4. **Cumplimiento:** volumen de compromiso, agenda específica y adiciones ejecutadas; SLA de 2 y 4 días hábiles con agendas vencidas y próximas a vencer; evolución diaria, semanal o mensual; cumplimiento por proyecto, región, zona o tipo de trabajo, y causas de incumplimiento. Los porcentajes tienen un tope de 100 %.
+5. **Resultados de visitas:** visitas de cada día por rol o por resultado, y resumen de resultados.
+6. **Clústeres y accesos:** agendas por clúster (C1 a C8, con alerta si hay agendas en C5 a C8), bandeja de arrastre y ranking de accesos con más visitas, con buscador y exportación.
 
 Los filtros de período, proyecto, región, zona y tipo de trabajo recalculan el tablero; la evolución del cumplimiento mantiene su propio rango de fechas. Los indicadores principales muestran el cambio frente al período anterior.
 

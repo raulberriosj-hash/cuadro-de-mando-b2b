@@ -13,19 +13,25 @@
   const ESCENARIOS = [
     { id: 'actual', nombre: 'Datos actuales', hint: 'El histórico simulado de siempre', p: {} },
     { id: 'optimo', nombre: 'Operación óptima', hint: 'Casi todo a tiempo y la integración al día',
-      p: { mAtraso: .1, cancel: .008, susp: .01, reag: .015, syncErr: .002, syncErrHoy: .01, syncPend: .12 } },
+      p: { mAtraso: .1, cancel: .008, susp: .01, reag: .015, syncErr: .002, syncErrHoy: .01, syncPend: .12, fuera: 0 } },
     { id: 'riesgo', nombre: 'En riesgo', hint: 'El cumplimiento viene bajando',
-      p: { mAtraso: 1.4, atraso: .1, deriva: .14, reag: .085, syncErr: .05, syncPend: .55 } },
+      p: { mAtraso: 1.4, atraso: .1, deriva: .14, reag: .115, syncErr: .05, syncPend: .55 } },
     { id: 'critico', nombre: 'Crítico', hint: 'Muchas vencidas, atrasos y errores de carga',
-      p: { mAtraso: 2, atraso: .26, deriva: .3, cancel: .05, susp: .07, reag: .13, syncErr: .13, syncErrHoy: .3, syncPend: .75 } },
+      p: { mAtraso: 2, atraso: .26, deriva: .3, cancel: .05, susp: .07, reag: .13, syncErr: .13, syncErrHoy: .3, syncPend: .75, fuera: .1 } },
     { id: 'integracion', nombre: 'Integración con fallas', hint: 'Operación normal, pero Tigo no sincroniza bien',
       p: { syncErr: .16, syncErrHoy: .45, syncPend: .9 }, ultima: '07:40' },
     { id: 'adicionales', nombre: 'Compromiso cubierto con adicionales', hint: 'Lo que falta cada día se completa con agendas agregadas el mismo día',
       p: { vol: .75, relleno: 1 } },
     { id: 'demanda', nombre: 'Alta demanda', hint: 'El doble de solicitudes por día',
-      p: { vol: 2.1, atraso: .04, reag: .07 } },
+      p: { vol: 2.1, atraso: .04, reag: .1 } },
     { id: 'vacio', nombre: 'Sin datos', hint: 'Período sin solicitudes', p: { vacio: true } }
   ];
+
+  // Con el archivo de datos reales, el tablero parte con ellos y el histórico simulado queda como un escenario más
+  if (cm.reales) {
+    ESCENARIOS[0] = { id: 'actual', nombre: 'Datos reales', hint: 'Agenda SSPP al ' + cm.reales.split('-').reverse().join('-'), p: { real: true } };
+    ESCENARIOS.splice(1, 0, { id: 'simulado', nombre: 'Datos simulados', hint: 'Histórico ficticio, con todos los indicadores', p: {} });
+  }
 
   /* --- Estilos del panel (con los tokens del design system) --- */
   const estilo = document.createElement('style');
@@ -96,9 +102,9 @@
 
   function aplicar(id, actualizarUrl) {
     const e = ESCENARIOS.find(x => x.id === id) || ESCENARIOS[0];
-    panel.querySelector(`input[value="${e.id}"]`).checked = true;
+    panel.querySelector(`input[name="sim-escenario"][value="${e.id}"]`).checked = true;
     cm.regenerar(e.p, e.ultima);
-    raiz.querySelector('#sim-etiqueta').innerHTML = e.id === 'actual' ? 'Simular estado' : `Simulando <b>${e.nombre}</b>`;
+    raiz.querySelector('#sim-etiqueta').innerHTML = e.id !== 'actual' ? `Simulando <b>${e.nombre}</b>` : 'Simular estado';
     if (actualizarUrl) {
       const u = new URL(location.href);
       if (e.id === 'actual') u.searchParams.delete('escenario'); else u.searchParams.set('escenario', e.id);
@@ -108,10 +114,12 @@
 
   boton.addEventListener('click', () => abrir(panel.hidden));
   raiz.querySelector('#sim-cerrar').addEventListener('click', () => { abrir(false); boton.focus(); });
-  panel.addEventListener('change', ev => { if (ev.target.name === 'sim-escenario') aplicar(ev.target.value, true); });
+  panel.addEventListener('change', ev => {
+    if (ev.target.name === 'sim-escenario') aplicar(ev.target.value, true);
+  });
   document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !panel.hidden) { abrir(false); boton.focus(); } });
 
-  const inicial = new URLSearchParams(location.search).get('escenario');
-  if (inicial && inicial !== 'actual') aplicar(inicial, false);
+  const inicial = new URLSearchParams(location.search).get('escenario') || 'actual';
+  if (inicial !== 'actual') aplicar(inicial, false);
   else panel.querySelector('input[value="actual"]').checked = true;
 })();

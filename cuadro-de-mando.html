@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="inelcom-design-system/tokens.css">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <link rel="stylesheet" href="css/app.css?v=43">
-  <link rel="stylesheet" href="css/cuadro.css?v=42">
+  <link rel="stylesheet" href="css/cuadro.css?v=68">
 </head>
 <body class="body-small cm-body">
   <script>/* el menú aparece ya contraído o expandido, sin saltar al cargar */ try { if (localStorage.getItem('nexo-sb') !== '0') document.body.classList.add('sb-collapsed'); } catch (e) { document.body.classList.add('sb-collapsed'); }</script>
@@ -129,9 +129,17 @@
   </aside>
 
   <div class="app">
-    <header class="topbar">
+    <header class="topbar" id="cm-topbar">
       <h1 class="topbar__title">Cuadro de mando · Agenda de red</h1>
-      <p class="cm-rango" id="cm-rango"></p>
+      <nav class="cm-nav" id="cm-nav" aria-label="Secciones del cuadro de mando">
+        <a href="#s-arrastre" aria-current="true">Arrastre</a>
+        <a href="#s-gestion">Gestión</a>
+        <a href="#s-cumplimiento">Cumplimiento</a>
+        <a href="#s-resultados">Resultados</a>
+        <a href="#s-accesos">Clústeres</a>
+        <a href="#t-band">Bandeja</a>
+        <a href="#t-rank">Ranking</a>
+      </nav>
     </header>
 
     <main id="main" class="page cm-page">
@@ -172,13 +180,36 @@
       <!-- Aviso único cuando el período o los filtros no traen agendas -->
       <section class="card cm-aviso" id="cm-aviso" hidden></section>
 
+      <!-- Alerta: agendas en clústeres que no deberían tener (C5 a C8) -->
+      <section class="card cm-aviso cm-aviso--alerta" id="cm-alerta-cl" role="alert" hidden></section>
+
       <!-- 1. CONTROL DE AUTOMATIZACIÓN: sincronización con Tigo -->
-      <section class="cm-sec cm-sec--junta" aria-labelledby="s-auto">
-        <h2 class="cm-sec__title" id="s-auto"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-robot.svg" alt=""></span>Control de automatización</h2>
-        <article class="card cm-auto" id="auto" aria-labelledby="s-auto"></article>
+      <section class="card cm-auto" aria-labelledby="s-auto">
+        <h2 class="cm-auto__titulo" id="s-auto"><img src="assets/img/cuadro/sec-robot.svg" alt="">Control de automatización</h2>
+        <div id="auto"></div>
       </section>
 
-      <!-- 2. GESTIÓN DE AGENDAS: cómo se mueven y cuánto tardan -->
+      <!-- 2. ARRASTRE: de los gráficos más usados, por eso va arriba -->
+      <section class="cm-sec cm-sec--junta" aria-labelledby="s-arrastre">
+        <h2 class="cm-sec__title" id="s-arrastre"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-repeat"/></svg></span>Arrastre de agendas</h2>
+        <article class="card cm-chart" aria-labelledby="s-arrastre">
+          <header class="cm-chart__head cm-arr__head">
+            <div class="cm-arr__hoy" id="arr-hoy"></div>
+            <div class="cm-chart__tools">
+              <label class="cm-chip" for="rol-arr">
+                <span class="cm-chip__k">Rol</span>
+                <select id="rol-arr"><option value="">Todos</option><option>PEXT</option><option>Habilitación</option><option>IDD</option><option>E2E</option></select>
+                <svg class="ic" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+              </label>
+              <nav class="cm-vent" id="vent-arr" aria-label="Días del arrastre"></nav>
+            </div>
+          </header>
+          <div class="cm-chart__plot cm-chart__plot--arr" id="ch-arr"></div>
+          <ul class="cm-ley"><li><span class="cm-punto cm-punto--linea" style="background:var(--arr-arrastre)"></span>Arrastre al inicio del día</li><li><span class="cm-punto" style="background:var(--arr-nuevas)"></span>Agendas nuevas</li><li><span class="cm-punto" style="background:var(--arr-siguen)"></span>Continuidad o retoma</li><li><span class="cm-punto" style="background:var(--arr-hab)"></span>Habilitaciones diarias</li></ul>
+        </article>
+      </section>
+
+      <!-- 3. GESTIÓN DE AGENDAS: cómo se mueven y cuánto tardan -->
       <section class="cm-sec" aria-labelledby="s-gestion">
         <h2 class="cm-sec__title" id="s-gestion"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-gestion.svg" alt=""></span>Gestión de agendas</h2>
         <article class="card cm-gestion" id="gestion" aria-label="Solicitudes de agenda"></article>
@@ -189,7 +220,7 @@
           </article>
           <article class="card cm-chart" aria-labelledby="t-plan">
             <header class="cm-chart__head">
-              <div><h3 class="cm-chart__title" id="t-plan">Estado Agendas</h3><p class="cm-chart__sub" id="sub-plan"></p></div>
+              <h3 class="cm-chart__title" id="t-plan">Estado Agendas</h3>
               <fieldset>
                 <legend class="sr-only">Agrupar estado de agendas</legend>
                 <div class="segmented segmented--sm">
@@ -204,7 +235,7 @@
         </div>
       </section>
 
-      <!-- 3. CUMPLIMIENTO: agenda (volumen, específica, adiciones), SLA y su evolución -->
+      <!-- 4. CUMPLIMIENTO: agenda (volumen, específica, adiciones), SLA y su evolución -->
       <section class="cm-sec" aria-labelledby="s-cumplimiento">
         <h2 class="cm-sec__title" id="s-cumplimiento"><span class="cm-sec__icono" aria-hidden="true"><img src="assets/img/cuadro/sec-persona-check.svg" alt=""></span>Cumplimiento</h2>
         <div class="cm-row cm-row--cumplimiento">
@@ -214,7 +245,7 @@
           </div>
           <article class="card cm-chart" aria-labelledby="t-evol">
             <header class="cm-chart__head">
-              <div><h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3><p class="cm-chart__sub" id="sub-evol"></p></div>
+              <h3 class="cm-chart__title" id="t-evol">Evolución del cumplimiento</h3>
               <fieldset>
                 <legend class="sr-only">Ver evolución</legend>
                 <div class="segmented segmented--sm">
@@ -229,12 +260,12 @@
         </div>
       </section>
 
-      <!-- 4. DETALLE: dónde y por qué se incumple (buscador y 10 por página) -->
+      <!-- 5. DETALLE: dónde y por qué se incumple (buscador y 10 por página) -->
       <section class="cm-sec" aria-label="Dónde y por qué se incumple">
         <div class="cm-row cm-row--detalle">
           <article class="card cm-chart cm-lista" aria-labelledby="t-dim">
             <header class="cm-chart__head">
-              <div><h3 class="cm-chart__title" id="t-dim">Cumplimiento por <span id="dim-nombre">proyecto</span></h3><p class="cm-chart__sub" id="sub-dim"></p></div>
+              <h3 class="cm-chart__title" id="t-dim">Cumplimiento por <span id="dim-nombre">proyecto</span></h3>
               <fieldset>
                 <legend class="sr-only">Ver cumplimiento por</legend>
                 <div class="segmented segmented--sm">
@@ -251,6 +282,7 @@
               <input id="q-dim" type="search" class="input" placeholder="Buscar proyecto" autocomplete="off">
             </div>
             <div class="cm-chart__plot cm-chart__plot--lista" id="ch-dim"></div>
+            <ul class="cm-ley" id="ley-dim"></ul>
             <footer class="cm-lista__pie">
               <p id="pie-dim" aria-live="polite"></p>
               <nav class="pager" id="pager-dim" aria-label="Páginas de cumplimiento"></nav>
@@ -258,7 +290,7 @@
           </article>
           <article class="card cm-chart cm-lista" aria-labelledby="t-causas">
             <header class="cm-chart__head">
-              <div><h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3><p class="cm-chart__sub">Agendas por causa, de más a menos</p></div>
+              <h3 class="cm-chart__title" id="t-causas">Causas de incumplimiento</h3>
             </header>
             <div class="search cm-lista__buscar">
               <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
@@ -272,6 +304,83 @@
             </footer>
           </article>
         </div>
+      </section>
+
+      <!-- 6. RESULTADOS DE LAS VISITAS -->
+      <section class="cm-sec" aria-labelledby="s-resultados">
+        <h2 class="cm-sec__title" id="s-resultados"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-bar-chart"/></svg></span>Resultados de visitas</h2>
+        <article class="card cm-chart" aria-labelledby="t-res">
+          <header class="cm-chart__head">
+            <h3 class="cm-chart__title" id="t-res">Resultados por día</h3>
+            <div class="cm-chart__acc">
+              <fieldset><legend class="sr-only">Separar por</legend>
+                <div class="segmented segmented--sm">
+                  <input type="radio" id="vr-rol" name="verRes" value="rol" checked><label for="vr-rol">Rol</label>
+                  <input type="radio" id="vr-res" name="verRes" value="resultado"><label for="vr-res">Resultado</label>
+                </div>
+              </fieldset>
+              <nav class="cm-vent" id="vent-res" aria-label="Días de resultados"></nav>
+            </div>
+          </header>
+          <div class="cm-chart__plot cm-chart__plot--res" id="ch-res"></div>
+          <ul class="cm-ley" id="ley-res"></ul>
+        </article>
+        <article class="card cm-chart" aria-labelledby="t-sum">
+          <header class="cm-chart__head">
+            <h3 class="cm-chart__title" id="t-sum">Resumen de resultados</h3>
+          </header>
+          <div id="ch-sum"></div>
+        </article>
+      </section>
+
+      <!-- 7. CLÚSTERES Y ACCESOS -->
+      <section class="cm-sec" aria-labelledby="s-accesos">
+        <h2 class="cm-sec__title" id="s-accesos"><span class="cm-sec__icono" aria-hidden="true"><svg class="ic"><use href="#i-list-checks"/></svg></span>Clústeres y accesos</h2>
+        <article class="card cm-chart" aria-labelledby="t-cl">
+          <header class="cm-chart__head"><h3 class="cm-chart__title" id="t-cl">Agendas por clúster</h3></header>
+          <ul class="cm-cl" id="cluster"></ul>
+          <ul class="cm-ley" id="ley-cl"></ul>
+        </article>
+        <article class="card cm-chart cm-lista" aria-labelledby="t-band">
+          <header class="cm-chart__head">
+            <h3 class="cm-chart__title" id="t-band">Bandeja de arrastre</h3>
+            <button type="button" class="btn btn--secondary btn--sm" id="exp-band"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Exportar a Excel</button>
+          </header>
+          <div class="cm-t__resumen" id="res-band"></div>
+          <div class="cm-t__barra">
+            <div class="search cm-lista__buscar">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="sr-only" for="q-band">Buscar</label>
+              <input id="q-band" type="search" class="input" placeholder="Buscar acceso, proyecto, cliente o zona" autocomplete="off">
+            </div>
+            <fieldset><legend class="sr-only">Clúster</legend><div class="segmented segmented--sm" id="cl-band"></div></fieldset>
+          </div>
+          <div class="cm-t__caja" id="tabla-band" tabindex="0" role="region" aria-labelledby="t-band"></div>
+          <footer class="cm-lista__pie">
+            <p id="pie-band" aria-live="polite"></p>
+            <nav class="pager" id="pager-band" aria-label="Páginas de bandeja de arrastre"></nav>
+          </footer>
+        </article>
+        <article class="card cm-chart cm-lista" aria-labelledby="t-rank">
+          <header class="cm-chart__head">
+            <h3 class="cm-chart__title" id="t-rank">Ranking de accesos activos con más visitas</h3>
+            <button type="button" class="btn btn--secondary btn--sm" id="exp-rank"><svg class="ic" aria-hidden="true"><use href="#i-file-spreadsheet"/></svg>Exportar a Excel</button>
+          </header>
+          <div class="cm-t__resumen" id="res-rank"></div>
+          <div class="cm-t__barra">
+            <div class="search cm-lista__buscar">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <label class="sr-only" for="q-rank">Buscar</label>
+              <input id="q-rank" type="search" class="input" placeholder="Buscar acceso, proyecto, cliente o zona" autocomplete="off">
+            </div>
+            <fieldset><legend class="sr-only">Clúster</legend><div class="segmented segmented--sm" id="cl-rank"></div></fieldset>
+          </div>
+          <div class="cm-t__caja" id="tabla-rank" tabindex="0" role="region" aria-labelledby="t-rank"></div>
+          <footer class="cm-lista__pie">
+            <p id="pie-rank" aria-live="polite"></p>
+            <nav class="pager" id="pager-rank" aria-label="Páginas de ranking de accesos activos con más visitas"></nav>
+          </footer>
+        </article>
       </section>
 
     </main>
@@ -316,8 +425,8 @@
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/highcharts.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/highcharts@12/modules/accessibility.js"></script>
   <script src="js/data.js?v=43"></script>
-  <script src="js/cuadro.js?v=42"></script>
+  <script src="js/cuadro.js?v=78"></script>
   <!-- SIMULADOR DE ESTADOS (temporal): borrar esta línea y js/simulador.js para quitarlo -->
-  <script src="js/simulador.js?v=7"></script>
+  <script src="js/simulador.js?v=11"></script>
 </body>
 </html>
